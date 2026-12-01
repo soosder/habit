@@ -12,9 +12,32 @@ data class SyncResult(val ok: Boolean, val added: Int, val message: String)
 class AppRepository(context: Context) {
     private val prefs = context.getSharedPreferences("dopamine_state", Context.MODE_PRIVATE)
     private val key = "state_v1"
+    private val artKey = "art_manifest_v1"
 
     fun loadState(): String = prefs.getString(key, null) ?: StateOps.defaultState().toString()
     fun saveState(state: String) { prefs.edit().putString(key, state).apply() }
+
+    fun artManifestJson(): String? = prefs.getString(artKey, null)
+
+    suspend fun syncArt(): Boolean = withContext(Dispatchers.IO) {
+        try {
+            val url = "https://soosser.github.io/habit/art_manifest.json"
+            val connection = URL(url).openConnection() as HttpURLConnection
+            connection.connectTimeout = 8000
+            connection.readTimeout = 8000
+            connection.setRequestProperty("Cache-Control", "no-cache")
+            if (connection.responseCode != HttpURLConnection.HTTP_OK) {
+                connection.disconnect()
+                return@withContext false
+            }
+            val text = connection.inputStream.bufferedReader().use { it.readText() }
+            connection.disconnect()
+            prefs.edit().putString(artKey, text).apply()
+            true
+        } catch (e: Exception) {
+            false
+        }
+    }
 
     suspend fun syncDrop(url: String = StateOps.DROP_URL): SyncResult = withContext(Dispatchers.IO) {
         try {

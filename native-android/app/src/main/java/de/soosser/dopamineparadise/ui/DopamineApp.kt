@@ -55,6 +55,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.AnnotatedString
@@ -66,6 +67,7 @@ import de.soosser.dopamineparadise.data.AppRepository
 import de.soosser.dopamineparadise.data.StateOps
 import de.soosser.dopamineparadise.ui.theme.DopaminePalette
 import de.soosser.dopamineparadise.update.AppUpdater
+import coil.compose.AsyncImage
 import kotlinx.coroutines.launch
 import org.json.JSONObject
 import kotlin.math.min
@@ -98,6 +100,11 @@ fun DopamineApp() {
 
     LaunchedEffect(Unit) {
         updateInfo = AppUpdater.checkForUpdate()
+    }
+
+    LaunchedEffect(Unit) {
+        ArtStore.manifestJson = repo.artManifestJson()
+        if (repo.syncArt()) ArtStore.manifestJson = repo.artManifestJson()
     }
 
     fun startUpdate() {
@@ -481,7 +488,8 @@ private fun ModulesScreen(state: JSONObject, onState: (String) -> Unit, onLoot: 
 }
 
 @Composable
-private fun CrateVisual(open: Boolean, onClick: () -> Unit) {
+private fun CrateVisual(open: Boolean, artId: String? = null, onClick: () -> Unit) {
+    val artUrl = remember(ArtStore.manifestJson, artId) { artId?.let { ArtStore.urlFor(it) } }
     val lidY by animateFloatAsState(
         targetValue = if (open) -56f else 0f,
         animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium),
@@ -509,7 +517,16 @@ private fun CrateVisual(open: Boolean, onClick: () -> Unit) {
             Modifier.size(120.dp)
                 .background(Color(0xFFFFD166).copy(alpha = 0.30f * glow), CircleShape)
         )
-        Box(
+        if (artUrl != null) {
+            AsyncImage(
+                model = artUrl,
+                contentDescription = artId,
+                contentScale = ContentScale.Fit,
+                modifier = Modifier
+                    .size(150.dp)
+                    .clip(RoundedCornerShape(24.dp))
+            )
+        } else Box(
             modifier = Modifier
                 .size(width = 150.dp, height = 96.dp)
                 .background(Brush.verticalGradient(listOf(Color(0xFF8A5A2B), Color(0xFF5B3418), Color(0xFF3D2210))), RoundedCornerShape(18.dp))
@@ -548,9 +565,11 @@ private fun CrateModule(state: JSONObject, commit: () -> Unit, onLoot: (JSONObje
     val miniStatus = StateOps.crateStatus(state, "mini")
     val lastLoot = StateOps.lastLoot(state)
 
+    val crateRarity = StateOps.latestCrateTemplate(state)?.optString("rarity", "")?.takeIf { it.isNotEmpty() } ?: "common"
+
     ModuleShell(title = "Kisten & Loot", subtitle = "Runde Badges und Belohnungen") {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            CrateVisual(open = dailyOpen) {
+            CrateVisual(open = dailyOpen, artId = "crate_$crateRarity") {
                 if (dailyStatus == "ok") {
                     animOpen = true
                     val lootObj = StateOps.openCrate(state, "daily")

@@ -1,0 +1,84 @@
+{
+  "style": "Glossy Pixar-style 3D toy render, soft rounded organic shapes, vibrant saturated neon colors (turquoise, violet, pink, gold) on a deep dark navy background (#0B1020), soft studio lighting, subtle glow and sparkle, centered composition, high detail, no text, no watermark, no letters",
+  "jobs": [
+    {
+      "id": "crate_common",
+      "target": "crate",
+      "rarity": "common",
+      "prompt": "A small cute wooden treasure chest with a simple brass lock, closed lid, common-tier reward box, warm honey-brown wood with subtle teal glow seams"
+    },
+    {
+      "id": "crate_rare",
+      "target": "crate",
+      "rarity": "rare",
+      "prompt": "A glowing azure-blue treasure chest with silver fittings and faint electric cyan light leaking from the lid seam, rare-tier reward box, magical but cute"
+    },
+    {
+      "id": "crate_epic",
+      "target": "crate",
+      "rarity": "epic",
+      "prompt": "A majestic violet-purple treasure chest with gold trim, crystal gems embedded in the lid, dramatic purple and magenta glow, epic-tier reward box, sparkling particles around it"
+    },
+    {
+      "id": "crate_legendary",
+      "target": "crate",
+      "rarity": "legendary",
+      "prompt": "A legendary golden treasure chest overflowing with light, rainbow-gold shimmer, floating coins and gems orbiting it, intense warm golden god-ray glow, majestic and celebratory"
+    },
+    {
+      "id": "hero_island",
+      "target": "hero",
+      "prompt": "A tiny floating paradise island diorama with a glowing tree, small house, waterfall and string lights, surrounded by soft clouds, magical dusk sky with stars, cozy and inviting"
+    },
+    {
+      "id": "crew_nova",
+      "target": "crew",
+      "prompt": "A cute round blob-like robot companion mascot, glossy white and cyan body, big friendly glowing eyes, tiny antenna with a star tip, cheerful pose"
+    },
+    {
+      "id": "crew_momo",
+      "target": "crew",
+      "prompt": "A cute round cat-like blob mascot companion, glossy pink and cream fur, huge sparkly eyes, tiny paws, happy expression, soft glow"
+    },
+    {
+      "id": "crew_zed",
+      "target": "crew",
+      "prompt": "A cute round owl-like blob mascot companion, glossy violet and gold feathers, big curious eyes, tiny wings, wise but adorable expression"
+    },
+    {
+      "id": "plot_bank",
+      "target": "paradise_plot",
+      "prompt": "A small floating garden platform with a striped sun lounger and tiny umbrella, pastel colors, soft glow, paradise building decoration"
+    },
+    {
+      "id": "plot_tree",
+      "target": "paradise_plot",
+      "prompt": "A glowing lucky tree with golden-orange luminous leaves and tiny floating sparkles, fantasy paradise decoration, warm glow"
+    },
+    {
+      "id": "plot_pond",
+      "target": "paradise_plot",
+      "prompt": "A small crystal-clear pond on a floating island with glowing koi fish and lily pads, turquoise water, magical sparkle"
+    },
+    {
+      "id": "loot_coins",
+      "target": "loot",
+      "prompt": "A pile of shiny golden coins with star engravings, glossy 3D render, warm golden glow, some coins mid-air with sparkle"
+    },
+    {
+      "id": "loot_gems",
+      "target": "loot",
+      "prompt": "A cluster of glowing faceted gemstones in cyan, violet and pink, glossy 3D render, dramatic internal glow, sparkling"
+    },
+    {
+      "id": "loot_crystal",
+      "target": "loot",
+      "prompt": "A single large glowing XP crystal, electric cyan and white, faceted gemstone shape, intense inner light, floating sparkle particles"
+    },
+    {
+      "id": "story_book",
+      "target": "story",
+      "prompt": "An open glowing storybook with magical constellation pages floating above it, violet and gold light, tiny stars and sparkles, cozy fantasy"
+    }
+  ]
+}

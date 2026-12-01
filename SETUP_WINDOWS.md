@@ -100,7 +100,17 @@ Ablauf:
 
 1. Änderungen committen und pushen (Pfad `native-android/**` löst den Workflow aus).
 2. Auf GitHub: **Actions → Android APK** → neuesten Lauf öffnen.
-3. **Artifacts → dopamine-paradise-debug-apk** herunterladen.
-4. APK aufs Handy übertragen und installieren (einmalig „Installieren aus unbekannten Quellen" erlauben).
+3. Die signierte APK liegt als **GitHub Release** (`dopamine-paradise.apk`) und als Artifact `dopamine-paradise-apk`.
+4. Die App zeigt Updates selbst an: **„Update verfügbar" → Update → Installieren**.
 
-Die App lädt `daily_drop.json` automatisch von `https://soosder.github.io/habit/daily_drop.json`. Detaillierte Anleitung: `native-android/README.md`.
+Die App lädt `daily_drop.json` automatisch von `https://soosder.github.io/habit/daily_drop.json` und `art_manifest.json` für generierte Grafiken. Detaillierte Anleitung: `native-android/README.md`.
+
+## 8) Art Engine (generierte Grafiken)
+
+`art_engine.py` erzeugt täglich ein Bild aus `art/prompts.json` (Queue mit Stil-Vorgabe) und legt es nach `assets/art/` + `art_manifest.json` ab. Die App lädt Bilder zur Laufzeit von GitHub Pages — neue Grafiken erscheinen **ohne App-Update**.
+
+- Provider-Reihenfolge: **Gemini Image** (`GEMINI_API_KEY`) → Fallback **OpenRouter** (`OPENROUTER_API_KEY`, `OPENROUTER_IMAGE_MODEL`).
+- Beide Keys werden als Umgebungsvariablen gelesen (wie in `daily_engine.py`).
+- `run_daily.bat` führt `daily_engine.py` **und** `art_engine.py` aus.
+- Einzeltest: `python art_engine.py --id crate_common` oder `--count 3`.
+- Neue Motive: Eintrag in `art/prompts.json` (`id`, `target`, `prompt`) → wird beim nächsten Lauf generiert.
