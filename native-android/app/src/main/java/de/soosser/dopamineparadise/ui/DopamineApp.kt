@@ -134,6 +134,7 @@ fun DopamineApp() {
                     NavigationBarItem(
                         selected = tab == 0,
                         onClick = { tab = 0 },
+                        modifier = Modifier.markable("DopamineApp.kt:137 | NavigationBar > Heute"),
                         icon = { Icon(Icons.Default.Home, contentDescription = "Heute") },
                         label = { Text("Heute") },
                         colors = NavigationBarItemDefaults.colors(
@@ -147,6 +148,7 @@ fun DopamineApp() {
                     NavigationBarItem(
                         selected = tab == 1,
                         onClick = { tab = 1 },
+                        modifier = Modifier.markable("DopamineApp.kt:151 | NavigationBar > Module"),
                         icon = { Icon(Icons.Default.Star, contentDescription = "Module") },
                         label = { Text("Module") },
                         colors = NavigationBarItemDefaults.colors(
@@ -160,6 +162,7 @@ fun DopamineApp() {
                     NavigationBarItem(
                         selected = tab == 2,
                         onClick = { tab = 2 },
+                        modifier = Modifier.markable("DopamineApp.kt:165 | NavigationBar > Sync"),
                         icon = { Icon(Icons.Default.Settings, contentDescription = "Sync") },
                         label = { Text("Sync") },
                         colors = NavigationBarItemDefaults.colors(
@@ -191,6 +194,7 @@ fun DopamineApp() {
         }
         loot?.let { LootDialog(it) { loot = null } }
         ConfettiBurst(trigger = confettiKey)
+        MarkingControls()
     }
 }
 
@@ -199,17 +203,19 @@ private fun UpdateBanner(info: JSONObject?, progress: Int?, onUpdate: () -> Unit
     if (info == null && progress == null) return
     val versionName = info?.optString("versionName")?.takeIf { it.isNotEmpty() } ?: ""
     Box(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
-        GlassCard {
+        GlassCard(Modifier.markable("DopamineApp.kt:206 | UpdateBanner > GlassCard")) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = "Update verfügbar",
+                        modifier = Modifier.markable("DopamineApp.kt:211 | UpdateBanner > Title"),
                         color = Color.White,
                         fontWeight = FontWeight.ExtraBold,
                         fontSize = 16.sp
                     )
                     Text(
                         text = if (progress != null) "Lade App herunter… $progress%" else "Version $versionName ist bereit",
+                        modifier = Modifier.markable("DopamineApp.kt:218 | UpdateBanner > Subtitle"),
                         color = DopaminePalette.Muted,
                         fontSize = 13.sp
                     )
@@ -217,7 +223,7 @@ private fun UpdateBanner(info: JSONObject?, progress: Int?, onUpdate: () -> Unit
                         Spacer(modifier = Modifier.height(10.dp))
                         LinearProgressIndicator(
                             progress = progress / 100f,
-                            modifier = Modifier.fillMaxWidth().height(10.dp).clip(CircleShape),
+                            modifier = Modifier.markable("DopamineApp.kt:226 | UpdateBanner > Progress").fillMaxWidth().height(10.dp).clip(CircleShape),
                             color = DopaminePalette.Cyan,
                             trackColor = Color.White.copy(alpha = 0.12f)
                         )
@@ -227,7 +233,7 @@ private fun UpdateBanner(info: JSONObject?, progress: Int?, onUpdate: () -> Unit
                     Spacer(modifier = Modifier.width(12.dp))
                     JellyButton(
                         text = "Update",
-                        modifier = Modifier.width(110.dp),
+                        modifier = Modifier.markable("DopamineApp.kt:236 | UpdateBanner > JellyButton Update").width(110.dp),
                         textSize = 15.sp,
                         onClick = onUpdate
                     )
@@ -277,7 +283,7 @@ private fun HomeScreen(state: JSONObject, onState: (String) -> Unit, onCelebrate
     var focus by remember { mutableStateOf("15") }
 
     Column(
-        modifier = Modifier
+        modifier = Modifier.markable("DopamineApp.kt:286 | HomeScreen > Root Column")
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
             .padding(20.dp),
@@ -285,27 +291,28 @@ private fun HomeScreen(state: JSONObject, onState: (String) -> Unit, onCelebrate
     ) {
         Text(
             "DOPAMIN PARADISE",
+            modifier = Modifier.markable("DopamineApp.kt:294 | HomeScreen > Title Text"),
             color = Color.White,
             fontSize = 26.sp,
             fontWeight = FontWeight.Black,
             letterSpacing = (-1).sp
         )
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            StatChip("Level $level", Modifier.weight(1f))
-            StatChip("$xp XP", Modifier.weight(1f))
-            StatChip("$coins", Modifier.weight(1f))
-            StatChip("Serie $streak", Modifier.weight(1f))
+            StatChip("Level $level", Modifier.markable("DopamineApp.kt:301 | HomeScreen > StatChip Level").weight(1f))
+            StatChip("$xp XP", Modifier.markable("DopamineApp.kt:302 | HomeScreen > StatChip XP").weight(1f))
+            StatChip("$coins", Modifier.markable("DopamineApp.kt:303 | HomeScreen > StatChip Coins").weight(1f))
+            StatChip("Serie $streak", Modifier.markable("DopamineApp.kt:304 | HomeScreen > StatChip Serie").weight(1f))
         }
         LinearProgressIndicator(
             progress = prog,
-            modifier = Modifier.fillMaxWidth().height(10.dp).clip(CircleShape),
+            modifier = Modifier.markable("DopamineApp.kt:308 | HomeScreen > Level Progress").fillMaxWidth().height(10.dp).clip(CircleShape),
             color = DopaminePalette.Pink,
             trackColor = Color.White.copy(alpha = 0.12f)
         )
 
         if (queue.length() > 0) {
             Row(
-                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                modifier = Modifier.markable("DopamineApp.kt:315 | HomeScreen > Drop Queue Row").fillMaxWidth().horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 for (i in 0 until minOf(6, queue.length())) {
@@ -319,7 +326,7 @@ private fun HomeScreen(state: JSONObject, onState: (String) -> Unit, onCelebrate
                         else -> DopaminePalette.Pink
                     }
                     Row(
-                        modifier = Modifier
+                        modifier = Modifier.markable("DopamineApp.kt:329 | HomeScreen > Drop Queue Item")
                             .clip(CircleShape)
                             .background(Color.White.copy(alpha = 0.08f))
                             .border(1.dp, color.copy(alpha = 0.5f), CircleShape)
@@ -344,25 +351,25 @@ private fun HomeScreen(state: JSONObject, onState: (String) -> Unit, onCelebrate
                 if (queue.length() > 6) {
                     Text(
                         "+${queue.length() - 6}",
+                        modifier = Modifier.markable("DopamineApp.kt:354 | HomeScreen > Drop Queue Overflow").align(Alignment.CenterVertically),
                         color = DopaminePalette.Muted,
                         fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier.align(Alignment.CenterVertically)
+                        fontWeight = FontWeight.Bold
                     )
                 }
             }
         }
 
         pending?.let { p ->
-            GlassCard {
+            GlassCard(Modifier.markable("DopamineApp.kt:364 | HomeScreen > Tages-Impuls Card")) {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("Tages-Impuls", color = DopaminePalette.Gold, fontWeight = FontWeight.Black, fontSize = 16.sp)
-                    Text(p.optString("title", p.optString("text", "Neue Quest")), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                    Text("Tages-Impuls", modifier = Modifier.markable("DopamineApp.kt:366 | HomeScreen > Tages-Impuls Title"), color = DopaminePalette.Gold, fontWeight = FontWeight.Black, fontSize = 16.sp)
+                    Text(p.optString("title", p.optString("text", "Neue Quest")), modifier = Modifier.markable("DopamineApp.kt:367 | HomeScreen > Tages-Impuls Text"), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 18.sp)
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        JellyButton("Übernehmen", modifier = Modifier.weight(1f), textSize = 15.sp) {
+                        JellyButton("Übernehmen", modifier = Modifier.markable("DopamineApp.kt:369 | HomeScreen > JellyButton Übernehmen").weight(1f), textSize = 15.sp) {
                             StateOps.usePendingDaily(state); commit()
                         }
-                        JellyButton("Später", modifier = Modifier.weight(1f), textSize = 15.sp, colors = listOf(Color(0xFF3A4457), Color(0xFF5B6B8C))) {
+                        JellyButton("Später", modifier = Modifier.markable("DopamineApp.kt:372 | HomeScreen > JellyButton Später").weight(1f), textSize = 15.sp, colors = listOf(Color(0xFF3A4457), Color(0xFF5B6B8C))) {
                             StateOps.dismissPendingDaily(state); commit()
                         }
                     }
@@ -374,26 +381,26 @@ private fun HomeScreen(state: JSONObject, onState: (String) -> Unit, onCelebrate
             val focusMin = quest.optInt("focus_minutes", 0)
             val xpGain = 40 + focusMin * 2 + quest.optInt("reward_xp", 0)
             val coinGain = 6 + focusMin + quest.optInt("reward_coins", 0)
-            GlassCard {
+            GlassCard(Modifier.markable("DopamineApp.kt:384 | HomeScreen > Aktive Aufgabe Card")) {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("Aktive Aufgabe", color = DopaminePalette.Cyan, fontWeight = FontWeight.Black, fontSize = 15.sp)
-                    Text(quest.optString("title", "Aufgabe"), color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 22.sp)
-                    Text("+${xpGain} XP · +${coinGain} Münzen", color = DopaminePalette.Muted, fontSize = 14.sp)
+                    Text("Aktive Aufgabe", modifier = Modifier.markable("DopamineApp.kt:386 | HomeScreen > Aktive Aufgabe Title"), color = DopaminePalette.Cyan, fontWeight = FontWeight.Black, fontSize = 15.sp)
+                    Text(quest.optString("title", "Aufgabe"), modifier = Modifier.markable("DopamineApp.kt:387 | HomeScreen > Aktive Aufgabe Text"), color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 22.sp)
+                    Text("+${xpGain} XP · +${coinGain} Münzen", modifier = Modifier.markable("DopamineApp.kt:388 | HomeScreen > Aktive Aufgabe Rewards"), color = DopaminePalette.Muted, fontSize = 14.sp)
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        JellyButton("Erledigt", modifier = Modifier.weight(1f), colors = listOf(Color(0xFF67E8F9), Color(0xFF7EF0A5)), textSize = 16.sp) {
+                        JellyButton("Erledigt", modifier = Modifier.markable("DopamineApp.kt:390 | HomeScreen > JellyButton Erledigt").weight(1f), colors = listOf(Color(0xFF67E8F9), Color(0xFF7EF0A5)), textSize = 16.sp) {
                             val res = StateOps.completeQuest(state)
                             if (res != null) { commit(); onCelebrate() }
                         }
-                        JellyButton("Pause", modifier = Modifier.weight(1f), textSize = 15.sp, colors = listOf(Color(0xFF5B6B8C), Color(0xFF3A4457))) {
+                        JellyButton("Pause", modifier = Modifier.markable("DopamineApp.kt:394 | HomeScreen > JellyButton Pause").weight(1f), textSize = 15.sp, colors = listOf(Color(0xFF5B6B8C), Color(0xFF3A4457))) {
                             StateOps.cancelQuest(state); commit()
                         }
                     }
                 }
             }
         } else {
-            GlassCard {
+            GlassCard(Modifier.markable("DopamineApp.kt:401 | HomeScreen > Neue Aufgabe Card")) {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text("Eine Aufgabe für heute", color = DopaminePalette.Muted, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                    Text("Eine Aufgabe für heute", modifier = Modifier.markable("DopamineApp.kt:403 | HomeScreen > Neue Aufgabe Label"), color = DopaminePalette.Muted, fontSize = 14.sp, fontWeight = FontWeight.Bold)
                     TextField(
                         value = task,
                         onValueChange = { task = it.take(140) },
@@ -401,7 +408,7 @@ private fun HomeScreen(state: JSONObject, onState: (String) -> Unit, onCelebrate
                         colors = fieldColors(),
                         shape = RoundedCornerShape(24.dp),
                         singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier.markable("DopamineApp.kt:411 | HomeScreen > TextField Aufgabe").fillMaxWidth()
                     )
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         TextField(
@@ -411,10 +418,10 @@ private fun HomeScreen(state: JSONObject, onState: (String) -> Unit, onCelebrate
                             colors = fieldColors(),
                             shape = RoundedCornerShape(20.dp),
                             singleLine = true,
-                            modifier = Modifier.width(110.dp)
+                            modifier = Modifier.markable("DopamineApp.kt:421 | HomeScreen > TextField Fokus").width(110.dp)
                         )
                         Spacer(Modifier.width(10.dp))
-                        Text("Fokus-Minuten", color = DopaminePalette.Muted, fontSize = 13.sp)
+                        Text("Fokus-Minuten", modifier = Modifier.markable("DopamineApp.kt:424 | HomeScreen > Fokus-Minuten Label"), color = DopaminePalette.Muted, fontSize = 13.sp)
                     }
                     JellyButton(
                         text = "Start",
@@ -427,7 +434,7 @@ private fun HomeScreen(state: JSONObject, onState: (String) -> Unit, onCelebrate
                             }
                         },
                         enabled = task.isNotBlank(),
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.markable("DopamineApp.kt:437 | HomeScreen > JellyButton Start").fillMaxWidth(),
                         textSize = 20.sp
                     )
                 }
@@ -438,9 +445,9 @@ private fun HomeScreen(state: JSONObject, onState: (String) -> Unit, onCelebrate
 }
 
 @Composable
-private fun GlassCard(content: @Composable ColumnScope.() -> Unit) {
+private fun GlassCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     Column(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .shadow(18.dp, RoundedCornerShape(28.dp), ambientColor = Color.Black.copy(alpha = 0.35f), spotColor = Color.Black.copy(alpha = 0.35f))
             .clip(RoundedCornerShape(28.dp))
@@ -457,21 +464,21 @@ private fun ModulesScreen(state: JSONObject, onState: (String) -> Unit, onLoot: 
     val level = StateOps.level(state)
 
     Column(
-        modifier = Modifier
+        modifier = Modifier.markable("DopamineApp.kt:467 | ModulesScreen > Root Column")
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
             .padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        Text("Module", color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.Black)
+        Text("Module", modifier = Modifier.markable("DopamineApp.kt:473 | ModulesScreen > Title Text"), color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.Black)
         if (level < 2) {
-            GlassCard {
+            GlassCard(Modifier.markable("DopamineApp.kt:475 | ModulesScreen > Level Lock Card")) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Neue Module ab Level 2", color = DopaminePalette.Gold, fontWeight = FontWeight.Black, fontSize = 18.sp)
-                    Text("Erledige Aufgaben, um Kisten, Paradies, Crew und Story freizuschalten.", color = DopaminePalette.Muted, fontSize = 14.sp)
+                    Text("Neue Module ab Level 2", modifier = Modifier.markable("DopamineApp.kt:477 | ModulesScreen > Level Lock Title"), color = DopaminePalette.Gold, fontWeight = FontWeight.Black, fontSize = 18.sp)
+                    Text("Erledige Aufgaben, um Kisten, Paradies, Crew und Story freizuschalten.", modifier = Modifier.markable("DopamineApp.kt:478 | ModulesScreen > Level Lock Text"), color = DopaminePalette.Muted, fontSize = 14.sp)
                     LinearProgressIndicator(
                         progress = StateOps.levelProgress(state),
-                        modifier = Modifier.fillMaxWidth().height(10.dp).clip(CircleShape),
+                        modifier = Modifier.markable("DopamineApp.kt:481 | ModulesScreen > Level Lock Progress").fillMaxWidth().height(10.dp).clip(CircleShape),
                         color = DopaminePalette.Pink,
                         trackColor = Color.White.copy(alpha = 0.12f)
                     )
@@ -506,7 +513,7 @@ private fun CrateVisual(open: Boolean, artId: String? = null, onClick: () -> Uni
         label = "glow"
     )
     Box(
-        modifier = Modifier.size(190.dp).clickable(onClick = onClick),
+        modifier = Modifier.markable("DopamineApp.kt:516 | CrateVisual > Root Box").size(190.dp).clickable(onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
         Box(
@@ -567,7 +574,7 @@ private fun CrateModule(state: JSONObject, commit: () -> Unit, onLoot: (JSONObje
 
     val crateRarity = StateOps.latestCrateTemplate(state)?.optString("rarity", "")?.takeIf { it.isNotEmpty() } ?: "common"
 
-    ModuleShell(title = "Kisten & Loot", subtitle = "Runde Badges und Belohnungen") {
+    ModuleShell(modifier = Modifier.markable("DopamineApp.kt:577 | CrateModule > ModuleShell"), title = "Kisten & Loot", subtitle = "Runde Badges und Belohnungen") {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             CrateVisual(open = dailyOpen, artId = "crate_$crateRarity") {
                 if (dailyStatus == "ok") {
@@ -581,7 +588,7 @@ private fun CrateModule(state: JSONObject, commit: () -> Unit, onLoot: (JSONObje
                     text = if (dailyStatus == "claimed") "Daily offen" else "Daily-Kiste",
                     onClick = {},
                     enabled = false,
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.markable("DopamineApp.kt:591 | CrateModule > JellyButton Daily-Kiste").weight(1f),
                     textSize = 14.sp,
                     colors = listOf(Color(0xFF5B6B8C), Color(0xFF3A4457))
                 )
@@ -594,16 +601,16 @@ private fun CrateModule(state: JSONObject, commit: () -> Unit, onLoot: (JSONObje
                         }
                     },
                     enabled = miniStatus == "ok",
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.markable("DopamineApp.kt:604 | CrateModule > JellyButton Mini-Kiste").weight(1f),
                     textSize = 14.sp
                 )
             }
             lastLoot?.let { loot ->
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    RarityBadge(loot.optString("rarity", "common"), Modifier.size(44.dp))
+                    RarityBadge(loot.optString("rarity", "common"), Modifier.markable("DopamineApp.kt:610 | CrateModule > RarityBadge").size(44.dp))
                     Column {
-                        Text(loot.optString("title", "Loot"), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                        Text("+${loot.optInt("coins", 0)} Münzen · +${loot.optInt("xp", 0)} XP", color = DopaminePalette.Muted, fontSize = 12.sp)
+                        Text(loot.optString("title", "Loot"), modifier = Modifier.markable("DopamineApp.kt:612 | CrateModule > Loot Title"), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                        Text("+${loot.optInt("coins", 0)} Münzen · +${loot.optInt("xp", 0)} XP", modifier = Modifier.markable("DopamineApp.kt:613 | CrateModule > Loot Rewards"), color = DopaminePalette.Muted, fontSize = 12.sp)
                     }
                 }
             }
@@ -612,18 +619,18 @@ private fun CrateModule(state: JSONObject, commit: () -> Unit, onLoot: (JSONObje
 }
 
 @Composable
-private fun ModuleShell(title: String, subtitle: String, content: @Composable () -> Unit) {
-    GlassCard {
+private fun ModuleShell(modifier: Modifier = Modifier, title: String, subtitle: String, content: @Composable () -> Unit) {
+    GlassCard(modifier) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Column {
-                    Text(title, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Black)
-                    Text(subtitle, color = DopaminePalette.Muted, fontSize = 13.sp)
+                    Text(title, modifier = Modifier.markable("DopamineApp.kt:627 | ModuleShell > Title"), color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Black)
+                    Text(subtitle, modifier = Modifier.markable("DopamineApp.kt:628 | ModuleShell > Subtitle"), color = DopaminePalette.Muted, fontSize = 13.sp)
                 }
                 Box(
-                    Modifier.clip(CircleShape).background(Color.White.copy(alpha = 0.10f)).padding(horizontal = 12.dp, vertical = 6.dp)
+                    Modifier.markable("DopamineApp.kt:631 | ModuleShell > Neu Badge").clip(CircleShape).background(Color.White.copy(alpha = 0.10f)).padding(horizontal = 12.dp, vertical = 6.dp)
                 ) {
-                    Text("Neu", color = DopaminePalette.Cyan, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    Text("Neu", modifier = Modifier.markable("DopamineApp.kt:633 | ModuleShell > Neu Text"), color = DopaminePalette.Cyan, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                 }
             }
             content()
@@ -635,7 +642,7 @@ private fun ModuleShell(title: String, subtitle: String, content: @Composable ()
 private fun ParadiseModule(state: JSONObject, commit: () -> Unit, onConfetti: () -> Unit) {
     val plots = StateOps.plots(state)
     val built = (0 until plots.length()).count { plots.optJSONObject(it)?.optBoolean("built", false) == true }
-    ModuleShell(title = "Paradies-Aufbau", subtitle = "$built/${plots.length()} Parzellen") {
+    ModuleShell(modifier = Modifier.markable("DopamineApp.kt:645 | ParadiseModule > ModuleShell"), title = "Paradies-Aufbau", subtitle = "$built/${plots.length()} Parzellen") {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             for (rowStart in 0 until plots.length() step 3) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -644,7 +651,7 @@ private fun ParadiseModule(state: JSONObject, commit: () -> Unit, onConfetti: ()
                         val isBuilt = plot.optBoolean("built", false)
                         val cost = plot.optInt("cost", 0)
                         Box(
-                            modifier = Modifier
+                            modifier = Modifier.markable("DopamineApp.kt:654 | ParadiseModule > Plot Box")
                                 .weight(1f)
                                 .height(96.dp)
                                 .clip(RoundedCornerShape(20.dp))
@@ -656,8 +663,8 @@ private fun ParadiseModule(state: JSONObject, commit: () -> Unit, onConfetti: ()
                             contentAlignment = Alignment.Center
                         ) {
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                Text(plot.optString("name", "Parzelle"), color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
-                                Text(if (isBuilt) "Gebaut" else "$cost", color = DopaminePalette.Muted, fontSize = 11.sp)
+                                Text(plot.optString("name", "Parzelle"), modifier = Modifier.markable("DopamineApp.kt:666 | ParadiseModule > Plot Name"), color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+                                Text(if (isBuilt) "Gebaut" else "$cost", modifier = Modifier.markable("DopamineApp.kt:667 | ParadiseModule > Plot Cost"), color = DopaminePalette.Muted, fontSize = 11.sp)
                             }
                         }
                     }
@@ -671,18 +678,18 @@ private fun ParadiseModule(state: JSONObject, commit: () -> Unit, onConfetti: ()
 private fun CrewModule(state: JSONObject, commit: () -> Unit) {
     val crew = StateOps.crew(state)
     val friends = StateOps.friends(state)
-    ModuleShell(title = "Begleiter & Crew", subtitle = "Helfer und Freunde") {
+    ModuleShell(modifier = Modifier.markable("DopamineApp.kt:681 | CrewModule > ModuleShell"), title = "Begleiter & Crew", subtitle = "Helfer und Freunde") {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                JellyButton("Begleiter (25)", modifier = Modifier.weight(1f), textSize = 14.sp) {
+                JellyButton("Begleiter (25)", modifier = Modifier.markable("DopamineApp.kt:684 | CrewModule > JellyButton Begleiter").weight(1f), textSize = 14.sp) {
                     if (StateOps.recruitCrew(state)) commit()
                 }
-                JellyButton("Freund (10)", modifier = Modifier.weight(1f), textSize = 14.sp, colors = listOf(Color(0xFF67E8F9), Color(0xFF7EF0A5))) {
+                JellyButton("Freund (10)", modifier = Modifier.markable("DopamineApp.kt:687 | CrewModule > JellyButton Freund").weight(1f), textSize = 14.sp, colors = listOf(Color(0xFF67E8F9), Color(0xFF7EF0A5))) {
                     if (StateOps.inviteFriend(state)) commit()
                 }
             }
             if (crew.length() == 0) {
-                Text("Noch keine Begleiter. Die erste Crew wartet auf dich.", color = DopaminePalette.Muted, fontSize = 13.sp)
+                Text("Noch keine Begleiter. Die erste Crew wartet auf dich.", modifier = Modifier.markable("DopamineApp.kt:692 | CrewModule > Empty Text"), color = DopaminePalette.Muted, fontSize = 13.sp)
             } else {
                 for (i in 0 until crew.length()) {
                     val c = crew.optJSONObject(i) ?: continue
@@ -690,7 +697,7 @@ private fun CrewModule(state: JSONObject, commit: () -> Unit) {
                 }
             }
             if (friends.length() > 0) {
-                Text("Freunde", color = DopaminePalette.Cyan, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                Text("Freunde", modifier = Modifier.markable("DopamineApp.kt:700 | CrewModule > Freunde Title"), color = DopaminePalette.Cyan, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                 for (i in 0 until friends.length()) {
                     val f = friends.optJSONObject(i) ?: continue
                     CrewRow(f.optString("name", "?"), "Freund", 80)
@@ -703,7 +710,7 @@ private fun CrewModule(state: JSONObject, commit: () -> Unit) {
 @Composable
 private fun CrewRow(name: String, role: String, mood: Int) {
     Row(
-        modifier = Modifier
+        modifier = Modifier.markable("DopamineApp.kt:713 | CrewRow > Root Row")
             .fillMaxWidth()
             .clip(RoundedCornerShape(18.dp))
             .background(Color.White.copy(alpha = 0.06f))
@@ -713,16 +720,16 @@ private fun CrewRow(name: String, role: String, mood: Int) {
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Box(
-            Modifier.size(44.dp).clip(CircleShape)
+            Modifier.markable("DopamineApp.kt:723 | CrewRow > Avatar Box").size(44.dp).clip(CircleShape)
                 .background(Brush.linearGradient(listOf(DopaminePalette.Pink, DopaminePalette.Purple)))
                 .border(2.dp, Color.White.copy(alpha = 0.35f), CircleShape),
             contentAlignment = Alignment.Center
         ) {
-            Text(name.take(1).uppercase(), color = Color.White, fontWeight = FontWeight.Black)
+            Text(name.take(1).uppercase(), modifier = Modifier.markable("DopamineApp.kt:728 | CrewRow > Avatar Initial"), color = Color.White, fontWeight = FontWeight.Black)
         }
         Column(Modifier.weight(1f)) {
-            Text(name, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 15.sp)
-            Text("$role · Laune $mood%", color = DopaminePalette.Muted, fontSize = 12.sp)
+            Text(name, modifier = Modifier.markable("DopamineApp.kt:731 | CrewRow > Name"), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+            Text("$role · Laune $mood%", modifier = Modifier.markable("DopamineApp.kt:732 | CrewRow > Role Mood"), color = DopaminePalette.Muted, fontSize = 12.sp)
         }
     }
 }
@@ -730,26 +737,26 @@ private fun CrewRow(name: String, role: String, mood: Int) {
 @Composable
 private fun StoryModule(state: JSONObject, commit: () -> Unit, onConfetti: () -> Unit) {
     val chapters = StateOps.storyChapters(state)
-    ModuleShell(title = "Story", subtitle = "Mikro-Kapitel aus Impulsen") {
+    ModuleShell(modifier = Modifier.markable("DopamineApp.kt:740 | StoryModule > ModuleShell"), title = "Story", subtitle = "Mikro-Kapitel aus Impulsen") {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            JellyButton("Nächstes Kapitel (5 Münzen)", modifier = Modifier.fillMaxWidth(), textSize = 15.sp) {
+            JellyButton("Nächstes Kapitel (5 Münzen)", modifier = Modifier.markable("DopamineApp.kt:742 | StoryModule > JellyButton Nächstes Kapitel").fillMaxWidth(), textSize = 15.sp) {
                 if (StateOps.nextStory(state)) { commit(); onConfetti() }
             }
             if (chapters.length() == 0) {
-                Text("Noch keine Kapitel.", color = DopaminePalette.Muted, fontSize = 13.sp)
+                Text("Noch keine Kapitel.", modifier = Modifier.markable("DopamineApp.kt:746 | StoryModule > Empty Text"), color = DopaminePalette.Muted, fontSize = 13.sp)
             } else {
                 for (i in 0 until minOf(5, chapters.length())) {
                     val c = chapters.optJSONObject(i) ?: continue
                     Column(
-                        modifier = Modifier
+                        modifier = Modifier.markable("DopamineApp.kt:751 | StoryModule > Chapter Column")
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(18.dp))
                             .background(Color.White.copy(alpha = 0.05f))
                             .border(1.dp, Color.White.copy(alpha = 0.10f), RoundedCornerShape(18.dp))
                             .padding(12.dp)
                     ) {
-                        Text(c.optString("title", "Kapitel"), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                        Text(c.optString("text", ""), color = DopaminePalette.Muted, fontSize = 12.sp)
+                        Text(c.optString("title", "Kapitel"), modifier = Modifier.markable("DopamineApp.kt:758 | StoryModule > Chapter Title"), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                        Text(c.optString("text", ""), modifier = Modifier.markable("DopamineApp.kt:759 | StoryModule > Chapter Text"), color = DopaminePalette.Muted, fontSize = 12.sp)
                     }
                 }
             }
@@ -766,17 +773,17 @@ private fun SyncScreen(state: JSONObject, onState: (String) -> Unit, repo: AppRe
     val kinds = listOf("quest" to "Quest", "loot" to "Loot", "story" to "Story", "paradise" to "Paradise", "crew" to "Crew")
 
     Column(
-        modifier = Modifier
+        modifier = Modifier.markable("DopamineApp.kt:776 | SyncScreen > Root Column")
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
             .padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        Text("Konzepte & Sync", color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.Black)
+        Text("Konzepte & Sync", modifier = Modifier.markable("DopamineApp.kt:782 | SyncScreen > Title Text"), color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.Black)
 
-        GlassCard {
+        GlassCard(Modifier.markable("DopamineApp.kt:784 | SyncScreen > Neues Konzept Card")) {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("Neues Konzept", color = DopaminePalette.Cyan, fontWeight = FontWeight.Black, fontSize = 15.sp)
+                Text("Neues Konzept", modifier = Modifier.markable("DopamineApp.kt:786 | SyncScreen > Neues Konzept Title"), color = DopaminePalette.Cyan, fontWeight = FontWeight.Black, fontSize = 15.sp)
                 TextField(
                     value = conceptText,
                     onValueChange = { conceptText = it.take(220) },
@@ -784,7 +791,7 @@ private fun SyncScreen(state: JSONObject, onState: (String) -> Unit, repo: AppRe
                     colors = fieldColors(),
                     shape = RoundedCornerShape(24.dp),
                     singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.markable("DopamineApp.kt:794 | SyncScreen > TextField Konzept").fillMaxWidth()
                 )
                 Row(
                     modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
@@ -793,14 +800,14 @@ private fun SyncScreen(state: JSONObject, onState: (String) -> Unit, repo: AppRe
                     kinds.forEach { (k, label) ->
                         val selected = kind == k
                         Box(
-                            modifier = Modifier
+                            modifier = Modifier.markable("DopamineApp.kt:803 | SyncScreen > Kind Chip")
                                 .clip(CircleShape)
                                 .background(if (selected) DopaminePalette.Pink.copy(alpha = 0.8f) else Color.White.copy(alpha = 0.08f))
                                 .border(1.dp, if (selected) Color.White.copy(alpha = 0.4f) else Color.White.copy(alpha = 0.12f), CircleShape)
                                 .clickable { kind = k }
                                 .padding(horizontal = 12.dp, vertical = 8.dp)
                         ) {
-                            Text(label, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                            Text(label, modifier = Modifier.markable("DopamineApp.kt:810 | SyncScreen > Kind Chip Label"), color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                         }
                     }
                 }
@@ -815,23 +822,23 @@ private fun SyncScreen(state: JSONObject, onState: (String) -> Unit, repo: AppRe
                         }
                     },
                     enabled = conceptText.isNotBlank(),
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.markable("DopamineApp.kt:825 | SyncScreen > JellyButton Hinzufügen").fillMaxWidth(),
                     textSize = 16.sp
                 )
             }
         }
 
-        GlassCard {
+        GlassCard(Modifier.markable("DopamineApp.kt:831 | SyncScreen > Konzepte Card")) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Konzepte (${StateOps.concepts(state).length()})", color = DopaminePalette.Muted, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                Text("Konzepte (${StateOps.concepts(state).length()})", modifier = Modifier.markable("DopamineApp.kt:833 | SyncScreen > Konzepte Title"), color = DopaminePalette.Muted, fontWeight = FontWeight.Bold, fontSize = 14.sp)
                 val concepts = StateOps.concepts(state)
                 if (concepts.length() == 0) {
-                    Text("Noch keine Konzepte.", color = DopaminePalette.Muted, fontSize = 13.sp)
+                    Text("Noch keine Konzepte.", modifier = Modifier.markable("DopamineApp.kt:836 | SyncScreen > Konzepte Empty"), color = DopaminePalette.Muted, fontSize = 13.sp)
                 } else {
                     for (i in 0 until concepts.length()) {
                         val c = concepts.optJSONObject(i) ?: continue
                         Row(
-                            modifier = Modifier
+                            modifier = Modifier.markable("DopamineApp.kt:841 | SyncScreen > Konzept Row")
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(16.dp))
                                 .background(Color.White.copy(alpha = 0.05f))
@@ -839,13 +846,16 @@ private fun SyncScreen(state: JSONObject, onState: (String) -> Unit, repo: AppRe
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Column(Modifier.weight(1f)) {
-                                Text(c.optString("text", ""), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                                Text(c.optString("kind", "quest"), color = DopaminePalette.Muted, fontSize = 11.sp)
+                                Text(c.optString("text", ""), modifier = Modifier.markable("DopamineApp.kt:849 | SyncScreen > Konzept Text"), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                                Text(c.optString("kind", "quest"), modifier = Modifier.markable("DopamineApp.kt:850 | SyncScreen > Konzept Kind"), color = DopaminePalette.Muted, fontSize = 11.sp)
                             }
-                            IconButton(onClick = {
-                                StateOps.deleteConcept(state, c.optString("id", ""))
-                                onState(state.toString())
-                            }) {
+                            IconButton(
+                                onClick = {
+                                    StateOps.deleteConcept(state, c.optString("id", ""))
+                                    onState(state.toString())
+                                },
+                                modifier = Modifier.markable("DopamineApp.kt:857 | SyncScreen > IconButton Konzept Löschen")
+                            ) {
                                 Icon(Icons.Default.Close, contentDescription = "Löschen", tint = DopaminePalette.Muted)
                             }
                         }
@@ -854,14 +864,14 @@ private fun SyncScreen(state: JSONObject, onState: (String) -> Unit, repo: AppRe
             }
         }
 
-        GlassCard {
+        GlassCard(Modifier.markable("DopamineApp.kt:867 | SyncScreen > Daily Drop Card")) {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("daily_drop.json", color = DopaminePalette.Cyan, fontWeight = FontWeight.Black, fontSize = 15.sp)
+                Text("daily_drop.json", modifier = Modifier.markable("DopamineApp.kt:869 | SyncScreen > Daily Drop Title"), color = DopaminePalette.Cyan, fontWeight = FontWeight.Black, fontSize = 15.sp)
                 val sync = StateOps.lastSync(state)
                 if (sync != null) {
-                    Text("Letzter Sync: ${sync.optString("source", "auto")} · ${sync.optInt("queue_added", 0)} neu", color = DopaminePalette.Muted, fontSize = 13.sp)
+                    Text("Letzter Sync: ${sync.optString("source", "auto")} · ${sync.optInt("queue_added", 0)} neu", modifier = Modifier.markable("DopamineApp.kt:872 | SyncScreen > Letzter Sync Text"), color = DopaminePalette.Muted, fontSize = 13.sp)
                 } else {
-                    Text("Noch kein Sync.", color = DopaminePalette.Muted, fontSize = 13.sp)
+                    Text("Noch kein Sync.", modifier = Modifier.markable("DopamineApp.kt:874 | SyncScreen > Kein Sync Text"), color = DopaminePalette.Muted, fontSize = 13.sp)
                 }
                 JellyButton(
                     text = "Drop jetzt laden",
@@ -872,7 +882,7 @@ private fun SyncScreen(state: JSONObject, onState: (String) -> Unit, repo: AppRe
                             Toast.makeText(context, if (res.ok) "Sync: +${res.added} Einträge" else "Sync fehlgeschlagen", Toast.LENGTH_SHORT).show()
                         }
                     },
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.markable("DopamineApp.kt:885 | SyncScreen > JellyButton Drop laden").fillMaxWidth(),
                     textSize = 16.sp,
                     colors = listOf(Color(0xFF67E8F9), Color(0xFF7EF0A5))
                 )
@@ -882,7 +892,7 @@ private fun SyncScreen(state: JSONObject, onState: (String) -> Unit, repo: AppRe
                         clipboard.setText(AnnotatedString(state.toString()))
                         Toast.makeText(context, "State kopiert", Toast.LENGTH_SHORT).show()
                     },
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.markable("DopamineApp.kt:895 | SyncScreen > JellyButton State Kopieren").fillMaxWidth(),
                     textSize = 15.sp,
                     colors = listOf(Color(0xFF5B6B8C), Color(0xFF3A4457))
                 )
@@ -896,21 +906,21 @@ private fun SyncScreen(state: JSONObject, onState: (String) -> Unit, repo: AppRe
 private fun LootDialog(loot: JSONObject, onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Loot!", color = Color.White, fontWeight = FontWeight.Black) },
+        title = { Text("Loot!", modifier = Modifier.markable("DopamineApp.kt:909 | LootDialog > Title"), color = Color.White, fontWeight = FontWeight.Black) },
         text = {
             Column(
+                modifier = Modifier.markable("DopamineApp.kt:912 | LootDialog > Content Column").fillMaxWidth(),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-                modifier = Modifier.fillMaxWidth()
+                verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                RarityBadge(loot.optString("rarity", "common"), Modifier.size(96.dp))
-                Text(loot.optString("title", "Belohnung"), color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 20.sp, textAlign = TextAlign.Center)
-                Text(loot.optString("text", ""), color = DopaminePalette.Muted, fontSize = 14.sp, textAlign = TextAlign.Center)
-                Text("+${loot.optInt("coins", 0)} Münzen · +${loot.optInt("xp", 0)} XP", color = DopaminePalette.Gold, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                RarityBadge(loot.optString("rarity", "common"), Modifier.markable("DopamineApp.kt:916 | LootDialog > RarityBadge").size(96.dp))
+                Text(loot.optString("title", "Belohnung"), modifier = Modifier.markable("DopamineApp.kt:917 | LootDialog > Loot Title"), color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 20.sp, textAlign = TextAlign.Center)
+                Text(loot.optString("text", ""), modifier = Modifier.markable("DopamineApp.kt:918 | LootDialog > Loot Text"), color = DopaminePalette.Muted, fontSize = 14.sp, textAlign = TextAlign.Center)
+                Text("+${loot.optInt("coins", 0)} Münzen · +${loot.optInt("xp", 0)} XP", modifier = Modifier.markable("DopamineApp.kt:919 | LootDialog > Loot Rewards"), color = DopaminePalette.Gold, fontWeight = FontWeight.Bold, fontSize = 16.sp)
             }
         },
         confirmButton = {
-            JellyButton("Nice!", onClick = onDismiss, modifier = Modifier.fillMaxWidth(), textSize = 16.sp)
+            JellyButton("Nice!", onClick = onDismiss, modifier = Modifier.markable("DopamineApp.kt:923 | LootDialog > JellyButton Nice").fillMaxWidth(), textSize = 16.sp)
         }
     )
 }

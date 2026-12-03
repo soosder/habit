@@ -12,7 +12,7 @@ import kotlinx.coroutines.withContext
 import org.json.JSONObject
 
 object AppUpdater {
-    private const val VERSION_URL = "https://soosser.github.io/habit/version.json"
+    private const val VERSION_URL = "https://soosder.github.io/habit/version.json"
 
     suspend fun checkForUpdate(): JSONObject? = withContext(Dispatchers.IO) {
         try {

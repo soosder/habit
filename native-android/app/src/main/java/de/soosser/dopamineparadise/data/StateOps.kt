@@ -8,7 +8,7 @@ import java.util.Locale
 import kotlin.random.Random
 
 object StateOps {
-    const val DROP_URL = "https://soosser.github.io/habit/daily_drop.json"
+    const val DROP_URL = "https://soosder.github.io/habit/daily_drop.json"
     private val LEVEL_XP = intArrayOf(0, 80, 180, 320, 500, 720, 980)
     private val DEFAULT_CONCEPT_TEXTS = listOf(
         "10 Minuten an die frische Luft",

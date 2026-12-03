@@ -21,7 +21,7 @@ class AppRepository(context: Context) {
 
     suspend fun syncArt(): Boolean = withContext(Dispatchers.IO) {
         try {
-            val url = "https://soosser.github.io/habit/art_manifest.json"
+            val url = "https://soosder.github.io/habit/art_manifest.json"
             val connection = URL(url).openConnection() as HttpURLConnection
             connection.connectTimeout = 8000
             connection.readTimeout = 8000
