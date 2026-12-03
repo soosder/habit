@@ -70,6 +70,9 @@ private class MarkingElement(private val id: String) : ModifierNodeElement<Marki
         node.id = id
         node.bounds = bounds
     }
+
+    override fun equals(other: Any?): Boolean = other === this
+    override fun hashCode(): Int = System.identityHashCode(this)
 }
 
 private class MarkingNode(var id: String, var bounds: MarkBounds) : Modifier.Node(), PointerInputModifierNode, DrawModifierNode {
@@ -104,6 +107,8 @@ private class MarkingNode(var id: String, var bounds: MarkBounds) : Modifier.Nod
             }
         }
     }
+
+    override fun onCancelPointerInput() {}
 
     override fun ContentDrawScope.draw() {
         drawContent()
