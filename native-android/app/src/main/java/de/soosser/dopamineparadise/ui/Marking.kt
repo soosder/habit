@@ -26,18 +26,17 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.PointerEvent
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.IntSize
-import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.node.DrawModifierNode
 import androidx.compose.ui.node.ModifierNodeElement
-import androidx.compose.ui.node.OnGloballyPositionedModifierNode
 import androidx.compose.ui.node.PointerInputModifierNode
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
@@ -52,29 +51,33 @@ object MarkingMode {
     val devBounds = mutableMapOf<Any, Rect>()
 }
 
-fun Modifier.markable(id: String): Modifier = this then MarkingElement(id)
-
-private class MarkingElement(private val id: String) : ModifierNodeElement<MarkingNode>() {
-    override fun create() = MarkingNode(id)
-    override fun update(node: MarkingNode) {
-        node.id = id
-    }
-
-    override fun equals(other: Any?): Boolean = other is MarkingElement && other.id == id
-    override fun hashCode(): Int = id.hashCode()
+private class MarkBounds {
+    var rect: Rect? = null
 }
 
-private class MarkingNode(var id: String) : Modifier.Node(), PointerInputModifierNode, DrawModifierNode, OnGloballyPositionedModifierNode {
+fun Modifier.markable(id: String): Modifier {
+    val element = MarkingElement(id)
+    return this
+        .then(element)
+        .onGloballyPositioned { element.bounds.rect = it.boundsInRoot() }
+}
+
+private class MarkingElement(private val id: String) : ModifierNodeElement<MarkingNode>() {
+    val bounds = MarkBounds()
+
+    override fun create() = MarkingNode(id, bounds)
+    override fun update(node: MarkingNode) {
+        node.id = id
+        node.bounds = bounds
+    }
+}
+
+private class MarkingNode(var id: String, var bounds: MarkBounds) : Modifier.Node(), PointerInputModifierNode, DrawModifierNode {
     private var downSeen = false
     private var downOverDev = false
-    private var rootBounds: Rect? = null
-
-    override fun onGloballyPositioned(coordinates: LayoutCoordinates) {
-        rootBounds = coordinates.boundsInRoot()
-    }
 
     private fun isOverDevButton(pointerEvent: PointerEvent): Boolean {
-        val rb = rootBounds ?: return false
+        val rb = bounds.rect ?: return false
         if (MarkingMode.devBounds.isEmpty()) return false
         return pointerEvent.changes.any { change ->
             val rootPos = rb.topLeft + change.position
