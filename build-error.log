@@ -15,54 +15,42 @@ Starting a Gradle Daemon (subsequent builds will be faster)
 > Task :app:parseReleaseLocalResources
 > Task :app:processReleaseMainManifest
 > Task :app:processReleaseManifest
-> Task :app:processReleaseManifestForPackage
 > Task :app:javaPreCompileRelease
 > Task :app:extractProguardFiles
 > Task :app:mergeReleaseJniLibFolders
 > Task :app:mergeReleaseNativeLibs
-> Task :app:processReleaseResources
+> Task :app:desugarReleaseFileDependencies
+> Task :app:mergeReleaseStartupProfile
 > Task :app:checkReleaseDuplicateClasses
 
 > Task :app:stripReleaseDebugSymbols
 Unable to strip the following libraries, packaging them as they are: libandroidx.graphics.path.so.
 
-> Task :app:desugarReleaseFileDependencies
-> Task :app:mergeReleaseStartupProfile
+> Task :app:mergeReleaseArtProfile
+> Task :app:processReleaseManifestForPackage
 > Task :app:extractReleaseNativeSymbolTables
 > Task :app:mergeReleaseNativeDebugMetadata NO-SOURCE
-> Task :app:mergeReleaseArtProfile
 > Task :app:mergeReleaseShaders
 > Task :app:compileReleaseShaders NO-SOURCE
 > Task :app:generateReleaseAssets UP-TO-DATE
 > Task :app:mergeReleaseAssets
 > Task :app:compressReleaseAssets
 > Task :app:extractReleaseVersionControlInfo
+> Task :app:processReleaseResources
 > Task :app:collectReleaseDependencies
-> Task :app:optimizeReleaseResources
 > Task :app:sdkReleaseDependencyData
+> Task :app:optimizeReleaseResources
 > Task :app:validateSigningRelease
 > Task :app:writeReleaseAppMetadata
 > Task :app:writeReleaseSigningConfigVersions
 > Task :app:mergeExtDexRelease
 
 > Task :app:compileReleaseKotlin
-e: file:///home/runner/work/habit/habit/native-android/app/src/main/java/de/soosser/dopamineparadise/ui/Marking.kt:34:35 Unresolved reference 'IntSize'.
-e: file:///home/runner/work/habit/habit/native-android/app/src/main/java/de/soosser/dopamineparadise/ui/Marking.kt:40:33 Unresolved reference 'OnGloballyPositionedModifierNode'.
-e: file:///home/runner/work/habit/habit/native-android/app/src/main/java/de/soosser/dopamineparadise/ui/Marking.kt:67:9 Class 'MarkingNode' is not abstract and does not implement abstract member 'onPointerEvent'.
-e: file:///home/runner/work/habit/habit/native-android/app/src/main/java/de/soosser/dopamineparadise/ui/Marking.kt:67:106 Unresolved reference 'OnGloballyPositionedModifierNode'.
-e: file:///home/runner/work/habit/habit/native-android/app/src/main/java/de/soosser/dopamineparadise/ui/Marking.kt:72:5 'onGloballyPositioned' overrides nothing.
-e: file:///home/runner/work/habit/habit/native-android/app/src/main/java/de/soosser/dopamineparadise/ui/Marking.kt:85:5 'onPointerEvent' overrides nothing.
-e: file:///home/runner/work/habit/habit/native-android/app/src/main/java/de/soosser/dopamineparadise/ui/Marking.kt:85:93 Unresolved reference 'IntSize'.
-e: file:///home/runner/work/habit/habit/native-android/app/src/main/java/de/soosser/dopamineparadise/ui/Marking.kt:105:5 'draw' overrides nothing.
-e: file:///home/runner/work/habit/habit/native-android/app/src/main/java/de/soosser/dopamineparadise/ui/Marking.kt:105:18 Unresolved reference 'ContentDrawScope'.
-e: file:///home/runner/work/habit/habit/native-android/app/src/main/java/de/soosser/dopamineparadise/ui/Marking.kt:106:9 Unresolved reference 'drawContent'.
-e: file:///home/runner/work/habit/habit/native-android/app/src/main/java/de/soosser/dopamineparadise/ui/Marking.kt:108:13 Unresolved reference 'drawRoundRect'.
-e: file:///home/runner/work/habit/habit/native-android/app/src/main/java/de/soosser/dopamineparadise/ui/Marking.kt:111:24 Function invocation 'size(...)' expected.
-e: file:///home/runner/work/habit/habit/native-android/app/src/main/java/de/soosser/dopamineparadise/ui/Marking.kt:112:51 Unresolved reference 'toPx'.
-e: file:///home/runner/work/habit/habit/native-android/app/src/main/java/de/soosser/dopamineparadise/ui/Marking.kt:113:45 Unresolved reference 'toPx'.
+e: file:///home/runner/work/habit/habit/native-android/app/src/main/java/de/soosser/dopamineparadise/ui/Marking.kt:65:9 Class 'MarkingElement' is not abstract and does not implement abstract base class member 'equals'.
+e: file:///home/runner/work/habit/habit/native-android/app/src/main/java/de/soosser/dopamineparadise/ui/Marking.kt:75:9 Class 'MarkingNode' is not abstract and does not implement abstract member 'onCancelPointerInput'.
 
 > Task :app:compileReleaseKotlin FAILED
-gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run-1796309664053.json
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run-1796310110431.json
 
 FAILURE: Build failed with an exception.
 
@@ -266,5 +254,5 @@ Caused by: org.jetbrains.kotlin.gradle.tasks.CompilationErrorException: Compilat
 	... 2 more
 
 
-BUILD FAILED in 28s
+BUILD FAILED in 27s
 37 actionable tasks: 37 executed
