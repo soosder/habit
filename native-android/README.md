@@ -54,3 +54,5 @@ app\build\outputs\apk\debug\app-debug.apk
 - Debug-APK ist für den persönlichen Gebrauch gedacht.
 - Für eine spätere Play-Store-Version brauchen wir ein Release-Keystore als GitHub Secret.
 - API-Keys für die tägliche Engine bleiben ausschließlich in Windows-Umgebungsvariablen, nicht im Repo.
+
+<!-- trigger build v12 -->
