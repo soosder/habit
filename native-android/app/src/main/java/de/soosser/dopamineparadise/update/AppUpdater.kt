@@ -2,6 +2,8 @@ package de.soosser.dopamineparadise.update
 
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
+import android.provider.Settings
 import androidx.core.content.FileProvider
 import de.soosser.dopamineparadise.BuildConfig
 import java.io.File
@@ -38,7 +40,13 @@ object AppUpdater {
         connection.connectTimeout = 10000
         connection.readTimeout = 60000
         val total = connection.contentLengthLong
+        val code = connection.responseCode
+        if (code !in 200..299) {
+            connection.disconnect()
+            throw java.io.IOException("Download fehlgeschlagen: HTTP $code")
+        }
         val file = File(context.cacheDir, "update.apk")
+        file.delete()
         connection.inputStream.use { input ->
             file.outputStream().use { output ->
                 val buffer = ByteArray(64 * 1024)
@@ -55,7 +63,24 @@ object AppUpdater {
         file
     }
 
+    /** Android 8+: darf die App APKs aus unbekannten Quellen installieren? */
+    fun canInstallPackages(context: Context): Boolean =
+        context.packageManager.canRequestPackageInstalls()
+
+    /** Öffnet die Systemeinstellung „Unbekannte Apps installieren" für diese App. */
+    fun openInstallPermissionSettings(context: Context) {
+        val intent = Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES).apply {
+            data = Uri.parse("package:${context.packageName}")
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        context.startActivity(intent)
+    }
+
     fun install(context: Context, apk: File) {
+        if (!canInstallPackages(context)) {
+            openInstallPermissionSettings(context)
+            return
+        }
         val uri = FileProvider.getUriForFile(context, context.packageName + ".fileprovider", apk)
         val intent = Intent(Intent.ACTION_VIEW).apply {
             setDataAndType(uri, "application/vnd.android.package-archive")

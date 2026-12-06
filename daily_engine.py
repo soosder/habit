@@ -24,13 +24,19 @@ BASE_DIR = Path(__file__).resolve().parent
 STATE_PATH = BASE_DIR / "state.json"
 DROP_PATH = BASE_DIR / "daily_drop.json"
 
+try:  # optional: .env laden, falls vorhanden (python-dotenv)
+    from dotenv import load_dotenv
+    load_dotenv(BASE_DIR / ".env")
+except Exception:  # noqa: BLE001 - dotenv ist optional
+    pass
+
 BUFFER_THRESHOLD = int(os.environ.get("BUFFER_THRESHOLD", "7"))
 BUFFER_TARGET = int(os.environ.get("BUFFER_TARGET", "14"))
 API_TIMEOUT = int(os.environ.get("API_TIMEOUT", "20"))
 AUTO_GIT_PUSH = os.environ.get("AUTO_GIT_PUSH", "False").strip().lower() in {"1", "true", "yes", "on"}
 
-GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "").strip()
-GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-2.0-flash")
+GEMINI_API_KEY = (os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY") or "").strip()
+GEMINI_MODEL = os.environ.get("GEMINI_MODEL") or os.environ.get("GEMINI_IMAGE_MODEL") or "gemini-2.0-flash"
 OPENROUTER_API_KEY = os.environ.get("OPENROUTER_API_KEY", "").strip()
 OPENROUTER_MODEL = os.environ.get("OPENROUTER_MODEL", "meta-llama/llama-3.3-70b-instruct:free")
 

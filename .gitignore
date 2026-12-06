@@ -1,0 +1,29 @@
+# Secrets / Env-Dateien (nur .env.example ist erlaubt)
+.env
+.env.*
+*.env
+!/.env.example
+
+# Lokale Secret-/Key-/Config-Dateien
+secrets/
+*.key
+*.pem
+local_secrets.*
+*.keystore
+*.jks
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/
+
+# Build-Artefakte
+build/
+.gradle/
+local.properties
+*.apk
+*.aab
+build.log
+build-error.log

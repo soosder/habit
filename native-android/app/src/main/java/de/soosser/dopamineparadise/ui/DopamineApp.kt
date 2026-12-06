@@ -63,8 +63,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import de.soosser.dopamineparadise.core.AppCore
 import de.soosser.dopamineparadise.data.AppRepository
 import de.soosser.dopamineparadise.data.StateOps
+import de.soosser.dopamineparadise.modules.crate.CrateModule as CrateGameModule
 import de.soosser.dopamineparadise.ui.theme.DopaminePalette
 import de.soosser.dopamineparadise.update.AppUpdater
 import coil.compose.AsyncImage
@@ -83,6 +85,10 @@ fun DopamineApp() {
     var updateInfo by remember { mutableStateOf<JSONObject?>(null) }
     var updateProgress by remember { mutableStateOf<Int?>(null) }
     val scope = rememberCoroutineScope()
+    val crateModule = remember {
+        val core = AppCore()
+        CrateGameModule(core).also { core.register(it); core.init() }
+    }
     val state = remember(stateJson) { runCatching { JSONObject(stateJson) }.getOrElse { StateOps.defaultState() } }
 
     fun onState(s: String) {
@@ -116,7 +122,12 @@ fun DopamineApp() {
                 val apk = AppUpdater.download(context.applicationContext, url) { p -> updateProgress = p }
                 updateProgress = null
                 updateInfo = null
-                AppUpdater.install(context, apk)
+                if (AppUpdater.canInstallPackages(context)) {
+                    AppUpdater.install(context, apk)
+                } else {
+                    AppUpdater.openInstallPermissionSettings(context)
+                    Toast.makeText(context, "Bitte Installation aus unbekannten Quellen erlauben", Toast.LENGTH_LONG).show()
+                }
             } catch (e: Exception) {
                 updateProgress = null
                 Toast.makeText(context, "Update fehlgeschlagen", Toast.LENGTH_LONG).show()
@@ -186,7 +197,7 @@ fun DopamineApp() {
                 Box(modifier = Modifier.weight(1f)) {
                     when (tab) {
                         0 -> HomeScreen(state, { onState(it) }, { confettiKey++ })
-                        1 -> ModulesScreen(state, { onState(it) }, { loot = it }, { confettiKey++ })
+                        1 -> ModulesScreen(state, { onState(it) }, { loot = it }, { confettiKey++ }, crateModule)
                         else -> SyncScreen(state, { onState(it) }, repo, scope)
                     }
                 }
@@ -459,7 +470,7 @@ private fun GlassCard(modifier: Modifier = Modifier, content: @Composable Column
 }
 
 @Composable
-private fun ModulesScreen(state: JSONObject, onState: (String) -> Unit, onLoot: (JSONObject) -> Unit, onConfetti: () -> Unit) {
+private fun ModulesScreen(state: JSONObject, onState: (String) -> Unit, onLoot: (JSONObject) -> Unit, onConfetti: () -> Unit, crateModule: CrateGameModule) {
     val commit: () -> Unit = { onState(state.toString()) }
     val level = StateOps.level(state)
 
@@ -485,7 +496,7 @@ private fun ModulesScreen(state: JSONObject, onState: (String) -> Unit, onLoot: 
                 }
             }
         } else {
-            if (level >= 2) CrateModule(state, commit, onLoot, onConfetti)
+            if (level >= 2) CrateModule(state, commit, onLoot, onConfetti, crateModule)
             if (level >= 3) ParadiseModule(state, commit, onConfetti)
             if (level >= 4) CrewModule(state, commit)
             if (level >= 5) StoryModule(state, commit, onConfetti)
@@ -564,22 +575,22 @@ private fun CrateVisual(open: Boolean, artId: String? = null, onClick: () -> Uni
 }
 
 @Composable
-private fun CrateModule(state: JSONObject, commit: () -> Unit, onLoot: (JSONObject) -> Unit, onConfetti: () -> Unit) {
+private fun CrateModule(state: JSONObject, commit: () -> Unit, onLoot: (JSONObject) -> Unit, onConfetti: () -> Unit, crateModule: CrateGameModule) {
     var animOpen by remember { mutableStateOf(false) }
     val today = StateOps.today()
-    val dailyOpen = animOpen || StateOps.claimedCrates(state).has("daily_$today")
-    val dailyStatus = StateOps.crateStatus(state, "daily")
-    val miniStatus = StateOps.crateStatus(state, "mini")
-    val lastLoot = StateOps.lastLoot(state)
+    val dailyOpen = animOpen || crateModule.claimedCrates(state).has("daily_$today")
+    val dailyStatus = crateModule.crateStatus(state, "daily")
+    val miniStatus = crateModule.crateStatus(state, "mini")
+    val lastLoot = crateModule.lastLoot(state)
 
-    val crateRarity = StateOps.latestCrateTemplate(state)?.optString("rarity", "")?.takeIf { it.isNotEmpty() } ?: "common"
+    val crateRarity = crateModule.latestCrateTemplate(state)?.optString("rarity", "")?.takeIf { it.isNotEmpty() } ?: "common"
 
     ModuleShell(modifier = Modifier.markable("DopamineApp.kt:577 | CrateModule > ModuleShell"), title = "Kisten & Loot", subtitle = "Runde Badges und Belohnungen") {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             CrateVisual(open = dailyOpen, artId = "crate_$crateRarity") {
                 if (dailyStatus == "ok") {
                     animOpen = true
-                    val lootObj = StateOps.openCrate(state, "daily")
+                    val lootObj = crateModule.openCrate(state, "daily")
                     if (lootObj != null) { commit(); onLoot(lootObj); onConfetti() }
                 }
             }
@@ -596,7 +607,7 @@ private fun CrateModule(state: JSONObject, commit: () -> Unit, onLoot: (JSONObje
                     text = if (miniStatus == "claimed") "Mini offen" else "Mini (-15)",
                     onClick = {
                         if (miniStatus == "ok") {
-                            val lootObj = StateOps.openCrate(state, "mini")
+                            val lootObj = crateModule.openCrate(state, "mini")
                             if (lootObj != null) { commit(); onLoot(lootObj); onConfetti() }
                         }
                     },

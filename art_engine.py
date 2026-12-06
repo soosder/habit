@@ -26,17 +26,31 @@ BASE_DIR = Path(__file__).resolve().parent
 PROMPTS_PATH = BASE_DIR / "art" / "prompts.json"
 MANIFEST_PATH = BASE_DIR / "art_manifest.json"
 ART_DIR = BASE_DIR / "assets" / "art"
+ANCHORS_PATH = BASE_DIR / "ui_anchors.json"
+
+try:  # optional: .env laden, falls vorhanden (python-dotenv)
+    from dotenv import load_dotenv
+    load_dotenv(BASE_DIR / ".env")
+except Exception:  # noqa: BLE001 - dotenv ist optional
+    pass
 
 API_TIMEOUT = int(os.environ.get("API_TIMEOUT", "60"))
 AUTO_GIT_PUSH = os.environ.get("AUTO_GIT_PUSH", "False").strip().lower() in {"1", "true", "yes", "on"}
 
-GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "").strip()
+GEMINI_API_KEY = (os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY") or "").strip()
 GEMINI_IMAGE_MODELS = [
-    os.environ.get("GEMINI_IMAGE_MODEL", "gemini-2.5-flash-image"),
+    os.environ.get("GEMINI_IMAGE_MODEL") or os.environ.get("GEMINI_MODEL") or "gemini-2.5-flash-image",
     "gemini-2.0-flash-preview-image-generation",
 ]
 OPENROUTER_API_KEY = os.environ.get("OPENROUTER_API_KEY", "").strip()
-OPENROUTER_IMAGE_MODEL = os.environ.get("OPENROUTER_IMAGE_MODEL", "google/gemini-2.5-flash-image-preview")
+OPENROUTER_IMAGE_MODEL = os.environ.get("OPENROUTER_IMAGE_MODEL") or os.environ.get("OPENROUTER_MODEL") or "google/gemini-2.5-flash-image-preview"
+OPENROUTER_SITE_URL = os.environ.get("OPENROUTER_SITE_URL", "https://dopamine-paradise.local")
+OPENROUTER_APP_NAME = os.environ.get("OPENROUTER_APP_NAME", "Dopamin Paradise Art Engine")
+
+try:  # optional: Postprocessing-Modul (Pillow)
+    from art_postprocess import merged_anchor, postprocess_image, load_config
+except Exception:  # noqa: BLE001 - ohne Pillow/Modul bleibt Rohbild
+    merged_anchor = postprocess_image = load_config = None
 
 
 def now_iso() -> str:
@@ -113,8 +127,8 @@ def openrouter_generate_image(prompt: str) -> bytes | None:
             payload,
             headers={
                 "Authorization": f"Bearer {OPENROUTER_API_KEY}",
-                "HTTP-Referer": "https://dopamine-paradise.local",
-                "X-Title": "Dopamin Paradise Art Engine",
+                "HTTP-Referer": OPENROUTER_SITE_URL,
+                "X-Title": OPENROUTER_APP_NAME,
             },
         )
         message = data.get("choices", [{}])[0].get("message", {})
@@ -193,9 +207,17 @@ def run(only_id: str | None, count: int) -> int:
             continue
         out = ART_DIR / f"{jid}.png"
         out.write_bytes(img)
+        if load_config is not None:
+            anchor_cfg = merged_anchor(load_config(ANCHORS_PATH), jid, job.get("target"))
+            if anchor_cfg.get("target_width") or anchor_cfg.get("aspect_ratio"):
+                try:
+                    postprocess_image(out, anchor=anchor_cfg)
+                    print(f"[art] '{jid}' postprocessed (anchor)")
+                except Exception as exc:  # noqa: BLE001
+                    print(f"[art] '{jid}' Postprocessing fehlgeschlagen: {exc}")
         manifest[jid] = {
             "file": f"assets/art/{jid}.png",
-            "url": f"https://soosser.github.io/habit/assets/art/{jid}.png",
+            "url": f"https://soosder.github.io/habit/assets/art/{jid}.png",
             "target": job.get("target", "misc"),
             "rarity": job.get("rarity"),
             "prompt": job.get("prompt", ""),

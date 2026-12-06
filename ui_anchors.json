@@ -1,0 +1,52 @@
+{
+  "version": 1,
+  "description": "UI-Anker pro Grafik-Slot. slot_id = art/prompts.json job.id oder art_manifest-Key. marking_ref = Marking-Modus-Referenz (Datei:Zeile | Pfad) des UI-Elements, das die Grafik anzeigt.",
+  "defaults": {
+    "target_width": 512,
+    "target_height": 512,
+    "aspect_ratio": 1.0,
+    "safe_padding": 0.06,
+    "content_scale": 0.9,
+    "style_constraints": [
+      "no text",
+      "no watermark",
+      "no letters"
+    ],
+    "reference_image": null
+  },
+  "anchors": [
+    {
+      "slot_id": "crate_common",
+      "marking_ref": "DopamineApp.kt | CrateVisual > crate-common",
+      "target_width": 256,
+      "target_height": 256,
+      "aspect_ratio": 1.0,
+      "safe_padding": 0.08,
+      "content_scale": 0.92,
+      "style_constraints": ["centered composition", "no text"],
+      "reference_image": null
+    },
+    {
+      "slot_id": "crate_rare",
+      "marking_ref": "DopamineApp.kt | CrateVisual > crate-rare",
+      "target_width": 256,
+      "target_height": 256,
+      "aspect_ratio": 1.0,
+      "safe_padding": 0.08,
+      "content_scale": 0.92,
+      "style_constraints": ["centered composition", "no text"],
+      "reference_image": null
+    },
+    {
+      "slot_id": "hero_island",
+      "marking_ref": "DopamineApp.kt | HomeScreen > hero-banner",
+      "target_width": 1024,
+      "target_height": 512,
+      "aspect_ratio": 2.0,
+      "safe_padding": 0.1,
+      "content_scale": 0.85,
+      "style_constraints": ["wide composition", "no text"],
+      "reference_image": null
+    }
+  ]
+}
