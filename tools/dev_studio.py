@@ -245,6 +245,7 @@ img.prev{width:96px;height:96px;object-fit:contain;background:#0b1020;border-rad
 <pre id="gitstat">lade…</pre>
 <input id="msg" placeholder="Commit-Message">
 <button onclick="commitPush()">Commit &amp; Push</button>
+<button class="sec" onclick="syncPush()">Sync &amp; Push (pull --rebase)</button>
 <pre id="gitout"></pre>
 </div>
 
@@ -270,6 +271,8 @@ async function refreshReview(){const d=await j('/api/review');
  if(!d.length){document.getElementById('review').innerHTML='<i>Keine Grafiken in art_review/</i>';return}
  document.getElementById('review').innerHTML='<table><tr><th></th><th>Datei</th><th>Element</th><th>Doc</th></tr>'+
  d.map(f=>'<tr><td><img class="prev" src="/art_review/'+f+'"></td><td>'+f+'</td><td class="small">'+f.replace(/\\.(png|jpg|jpeg|webp)$/i,'')+'</td><td><a style="color:#67e8f9" href="/art_review/review_'+f.replace(/\\.(png|jpg|jpeg|webp)$/i,'')+'.md" target="_blank">md</a></td></tr>').join('')+'</table>'}
+async function syncPush(){const out=document.getElementById('gitout');out.textContent='syncing…';
+ const d=await j('/api/sync',{method:'POST'});out.textContent=d.output;refreshGit()}
 async function commitPush(){const msg=document.getElementById('msg').value.trim();if(!msg)return alert('Message fehlt');
  const d=await j('/api/commit',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:msg})});
  document.getElementById('gitout').textContent=d.output;refreshGit()}
@@ -357,6 +360,31 @@ class Handler(BaseHTTPRequestHandler):
                 if r.returncode != 0:
                     break
             self._json({"ok": True, "output": "\n\n".join(outs)})
+        elif url.path == "/api/sync":
+            outs = []
+            r = run_git("fetch", "origin")
+            outs.append(f"$ git fetch origin\n{r.stdout}{r.stderr}".rstrip())
+            r = run_git("pull", "--rebase", "origin", "main")
+            outs.append(f"$ git pull --rebase origin main\n{r.stdout}{r.stderr}".rstrip())
+            if r.returncode != 0:
+                # Rebase-Konflikt? Sauber abbrechen, nichts ueberschreiben
+                in_rebase = run_git("rev-parse", "--verify", "REBASE_HEAD",
+                                    ).returncode == 0
+                if in_rebase:
+                    outs.append("Rebase-Konflikt erkannt – 'git rebase --abort' …")
+                    status = run_git("status", "--porcelain").stdout
+                    conflicts = [l for l in status.splitlines()
+                                 if l[:2] in {"UU", "AA", "DD", "AU", "UA", "DU", "UD"}]
+                    r2 = run_git("rebase", "--abort")
+                    outs.append(f"$ git rebase --abort\n{r2.stdout}{r2.stderr}".rstrip())
+                    outs.append("Konflikt-Dateien (unveraendert, manuell pruefen):\n" +
+                                ("\n".join(conflicts) if conflicts else "(keine alk)"))
+                outs.append("Abbruch: pull fehlgeschlagen, push nicht ausgefuehrt.")
+                self._json({"ok": False, "output": "\n\n".join(outs)})
+                return
+            r = run_git("push")
+            outs.append(f"$ git push\n{r.stdout}{r.stderr}".rstrip())
+            self._json({"ok": r.returncode == 0, "output": "\n\n".join(outs)})
         elif url.path == "/api/generate":
             body = self._body()
             element = str(body.get("element", "")).strip()
