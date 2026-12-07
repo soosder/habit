@@ -1,0 +1,569 @@
+# 📋 Bestandsaufnahme: `soosder/habit` — Dopamin Paradise
+
+Stand: 03.12.2026 · Branch `main` · Letzter Commit `257d602` + Workflow-Bumps
+
+---
+
+## 1) Verzeichnisbaum
+
+```
+Habit/
+├── .github/
+│   └── workflows/
+│       └── android-apk.yml          # CI: baut signierte Release-APK + published Release + version.json
+├── art/
+│   └── prompts.json                 # Queue der KI-Bildmotive (15 Jobs, Stil-Vorgabe)
+├── native-android/                  # Native Android-App (Kotlin + Compose)
+│   ├── .gitignore
+│   ├── README.md
+│   ├── build.gradle.kts             # Plugin-Versionen (AGP 8.5.2, Kotlin 2.0.21)
+│   ├── settings.gradle.kts
+│   ├── gradle.properties
+│   └── app/
+│       ├── build.gradle.kts         # App-Config, Dependencies, Signing, versionCode via -P
+│       ├── proguard-rules.pro       # leer (Platzhalter)
+│       └── src/main/
+│           ├── AndroidManifest.xml  # Permissions, FileProvider, MainActivity
+│           ├── java/de/soosser/dopamineparadise/
+│           │   ├── MainActivity.kt  # Einstiegspunkt
+│           │   ├── data/
+│           │   │   ├── AppRepository.kt   # SharedPreferences + HTTP-Sync
+│           │   │   └── StateOps.kt        # gesamte Spiellogik (JSON-State)
+│           │   ├── ui/
+│           │   │   ├── Art.kt             # ArtStore + ArtImage (Coil)
+│           │   │   ├── Components.kt      # JellyButton, ConfettiBurst, RarityBadge
+│           │   │   ├── DopamineApp.kt     # alle Screens (~900 Zeilen)
+│           │   │   └── theme/Theme.kt     # Farben + MaterialTheme
+│           │   └── update/AppUpdater.kt   # Update-Check, APK-Download, Install-Intent
+│           └── res/
+│               ├── drawable/ic_launcher_foreground.xml
+│               ├── mipmap-anydpi-v26/ic_launcher{,_round}.xml
+│               ├── values/{colors,strings,themes}.xml
+│               └── xml/file_paths.xml     # FileProvider-Pfade
+├── index.html                       # Web-App/PWA (Single-File, ~1000 Zeilen JS)
+├── sw.js                            # Service Worker (Cache + daily_drop no-store)
+├── manifest.webmanifest             # PWA-Manifest
+├── icon.svg / icon-192.png / icon-512.png
+├── daily_engine.py                  # Täglicher Content-Generator (Quest/Story/Kiste/Queue)
+├── art_engine.py                    # Täglicher Bild-Generator (Gemini→OpenRouter)
+├── state.json                       # PC-seitiger State (Konzepte, Fortschritt)
+├── daily_drop.json                  # Generierter Tages-Drop (auf Pages ausgeliefert)
+├── art_manifest.json                # Bild-Manifest (Slot→URL) — noch nicht im Repo, wird von art_engine erzeugt
+├── version.json                     # Vom Workflow geschrieben: versionCode + APK-URL
+├── build-error.log                  # Letzter fehlgeschlagener Build-Log (Diagnose-Artefakt)
+├── run_daily.bat                    # Task-Scheduler-Einstieg: daily_engine + art_engine
+└── SETUP_WINDOWS.md                 # Dokumentation
+```
+
+> Hinweis: `art_manifest.json` und `assets/art/*.png` existieren noch nicht lokal — werden erst nach dem ersten `art_engine.py`-Lauf mit API-Keys erzeugt.
+
+---
+
+## 2) Tech-Stack
+
+| Bereich | Technologie |
+|---|---|
+| **Native App** | Kotlin 2.0.21, Jetpack Compose (BOM 2024.09.03), Material 3, activity-compose 1.9.2, Coil 2.7.0 (Bilder), core-ktx, coroutines |
+| **Build** | Gradle 8.10.2 (Cloud), AGP 8.5.2, compileSdk/targetSdk 34, minSdk 26, JVM 17 |
+| **Web-App** | Reines HTML/CSS/JS Single-File + PWA (Manifest + Service Worker), kein Framework |
+| **Engines** | Python 3 (stdlib only — kein requirements.txt), `HttpURLConnection`-Äquivalent via `urllib` |
+| **State** | Android: SharedPreferences (`dopamine_state`/`state_v1`); PC: `state.json`; Drop: `daily_drop.json` |
+| **CI** | GitHub Actions: `android-apk.yml` (release build, Signing via Secrets, GitHub Release, version.json-Bump), Pages-Deploy automatisch |
+| **Externe Dienste** | GitHub Pages (Hosting), GitHub Releases (APK-Distribution), Gemini API + OpenRouter (Content/Bilder, Free-Tier) |
+
+---
+
+## 3) Wichtige Dateien im Überblick
+
+| Datei | Was sie macht / woran sie hängt |
+|---|---|
+| `index.html` | Komplette Web-App/PWA: State-Management (localStorage→window.name→memory Fallback), Quest/XP/Kisten/Paradies/Crew/Story-Logik, Drop-Import, Auto-Sync. Spiegelt `StateOps.kt` 1:1 — **beide müssen bei Logic-Änderungen synchron bleiben**. |
+| `sw.js` | Cache-first für Assets, `daily_drop.json` wird netzwerkfrisch geholt (no-store) mit Cache-Fallback offline. |
+| `daily_engine.py` | Täglicher Generator: liest `state.json`-Konzepte + `daily_drop.json`-Buffer, erzeugt `daily`/`story`/`crate`/`unused_queue` (lokal deterministisch via Seed oder per Gemini/OpenRouter-API), pusht optional. |
+| `art_engine.py` | Täglicher Bild-Generator: nimmt nächsten `pending`-Job aus `art/prompts.json`, generiert via **Gemini Image → OpenRouter Fallback**, speichert `assets/art/<id>.png`, aktualisiert `art_manifest.json`. |
+| `art/prompts.json` | Stil-Vorgabe (Pixar-toy, Neon, dunkler BG) + 15 Jobs (`id`, `target`, `rarity`, `prompt`, `status`). |
+| `state.json` | PC-State für die Engine: `concepts[]` (text/kind/active), `progress`, `paradise.plots`, `storyChapters`, `meta`. **Getrennt vom Handy-State.** |
+| `daily_drop.json` | Engine-Output: `daily` (Tagesquest), `story`, `crate` (Rarität+Loot-Template), `unused_queue[]` (Impulse), `history[]`. Wird von App + Web-App importiert. |
+| `version.json` | `{"versionCode": N, "apkUrl": "…/releases/latest/download/dopamine-paradise.apk"}` — vom Workflow bei jedem Build aktualisiert; App liest es für Update-Checks. |
+| `.github/workflows/android-apk.yml` | Bei Push auf `native-android/**`: Decodiert Keystore-Secret → `assembleRelease -PversionCode=<run_number>` → GitHub Release → `version.json` committen → Artifact. |
+| `MainActivity.kt` | `ComponentActivity` + `enableEdgeToEdge()` + `DopamineTheme { DopamineApp() }`. Einzige Activity, Launcher-Intent. |
+| `DopamineApp.kt` | Gesamte UI: `DopamineApp()` (State-Hoisting, Tabs, Update-Banner, Loot-Dialog, Confetti), `HomeScreen`, `ModulesScreen` (Crate/Paradise/Crew/Story ab Level 2–5), `SyncScreen` (Konzepte, Drop-Sync, Export), `UpdateBanner`. |
+| `StateOps.kt` | Reine Spiellogik auf `JSONObject`: XP/Level, Quests, Drop-Import (Signatur-Dedup), Kisten/Loot, Paradies-Plots, Crew/Friends, Story, Konzepte. |
+| `AppRepository.kt` | SharedPreferences-Wrapper: `loadState/saveState`, `syncDrop()` (daily_drop.json), `syncArt()` (art_manifest.json). |
+| `AppUpdater.kt` | `checkForUpdate()` (version.json vs. BuildConfig.VERSION_CODE), `download()` mit Fortschritt, `install()` via FileProvider-Intent. |
+| `Art.kt` | `ArtStore` (observable Manifest-State) + `ArtImage`/`urlFor` — Coil-Loader mit Fallback. |
+| `Components.kt` | `JellyButton` (Spring-Animation), `ConfettiBurst` (Canvas-Partikel), `RarityBadge` (Canvas-Stern). |
+| `Theme.kt` | `DopaminePalette` (9 Farben) + `DopamineTheme` (darkColorScheme). |
+| `AndroidManifest.xml` | INTERNET, REQUEST_INSTALL_PACKAGES, MainActivity (Launcher), FileProvider. |
+| `SETUP_WINDOWS.md` | Setup-Doku: Task-Scheduler, Pages, App-Install, Art-Engine, API-Keys. |
+| `native-android/README.md` | App-Doku — **teilweise veraltet** (spricht noch von Debug-APK/Artifact, Signing jetzt anders). |
+| `build-error.log` | Historisches Diagnose-Artefakt — kann gelöscht werden. |
+
+---
+
+## 4) Code der Kern-Dateien
+
+### `MainActivity.kt` (vollständig)
+
+```kotlin
+package de.soosser.dopamineparadise
+
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.enableEdgeToEdge
+import de.soosser.dopamineparadise.ui.DopamineApp
+import de.soosser.dopamineparadise.ui.theme.DopamineTheme
+
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        setContent {
+            DopamineTheme {
+                DopamineApp()
+            }
+        }
+    }
+}
+```
+
+> ⚠️ Auffällig: `enableEdgeToEdge` ist doppelt importiert (Zeile 6+7) — nur Warning, kein Fehler.
+
+### `AppRepository.kt` (vollständig)
+
+```kotlin
+package de.soosser.dopamineparadise.data
+
+import android.content.Context
+import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.URL
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
+data class SyncResult(val ok: Boolean, val added: Int, val message: String)
+
+class AppRepository(context: Context) {
+    private val prefs = context.getSharedPreferences("dopamine_state", Context.MODE_PRIVATE)
+    private val key = "state_v1"
+    private val artKey = "art_manifest_v1"
+
+    fun loadState(): String = prefs.getString(key, null) ?: StateOps.defaultState().toString()
+    fun saveState(state: String) { prefs.edit().putString(key, state).apply() }
+
+    fun artManifestJson(): String? = prefs.getString(artKey, null)
+
+    suspend fun syncArt(): Boolean = withContext(Dispatchers.IO) {
+        try {
+            val url = "https://soosser.github.io/habit/art_manifest.json"
+            val connection = URL(url).openConnection() as HttpURLConnection
+            connection.connectTimeout = 8000
+            connection.readTimeout = 8000
+            connection.setRequestProperty("Cache-Control", "no-cache")
+            if (connection.responseCode != HttpURLConnection.HTTP_OK) {
+                connection.disconnect()
+                return@withContext false
+            }
+            val text = connection.inputStream.bufferedReader().use { it.readText() }
+            connection.disconnect()
+            prefs.edit().putString(artKey, text).apply()
+            true
+        } catch (e: Exception) {
+            false
+        }
+    }
+
+    suspend fun syncDrop(url: String = StateOps.DROP_URL): SyncResult = withContext(Dispatchers.IO) {
+        try {
+            val connection = URL(url).openConnection() as HttpURLConnection
+            connection.connectTimeout = 8000
+            connection.readTimeout = 8000
+            connection.setRequestProperty("Cache-Control", "no-cache")
+            val code = connection.responseCode
+            if (code != HttpURLConnection.HTTP_OK) {
+                connection.disconnect()
+                return@withContext SyncResult(false, 0, "HTTP $code")
+            }
+            val text = connection.inputStream.bufferedReader().use { it.readText() }
+            connection.disconnect()
+            val drop = JSONObject(text)
+            val state = JSONObject(loadState())
+            val added = StateOps.importDrop(state, drop)
+            saveState(state.toString())
+            SyncResult(true, added, "ok")
+        } catch (e: Exception) {
+            SyncResult(false, 0, e.message ?: "offline")
+        }
+    }
+}
+```
+
+### `StateOps.kt` — Struktur (462 Zeilen, vollständig)
+
+Reines `object` ohne Android-Abhängigkeiten — alle Funktionen arbeiten auf `JSONObject`/`JSONArray`. Konstanten: `DROP_URL`, `LEVEL_XP = [0,80,180,320,500,720,980]`, `PLOT_DEFS` (6 Plots), `CREW_NAMES/ROLES`, `FRIEND_NAMES`, `RARITY_MULT`.
+
+**Funktionsgruppen:**
+- **State-Grundgerüst:** `defaultState()`, `ensureObj/ensureArr`, Getter (`progress`, `xp`, `coins`, `completed`, `streak`)
+- **Level/XP:** `levelFromXp`, `level`, `levelProgress`, `addXp` (gibt Level-Up zurück), `addCoins`, `updateStreak`
+- **Konzepte:** `activeConcepts`, `addConcept`, `deleteConcept`, `concepts`
+- **Quests:** `startQuest`, `cancelQuest`, `completeQuest` (XP=40+focus×2+reward, Coins=6+focus+reward, Crew-Mood+6, Streak)
+- **Drop-Queue:** `dropQueue`, `useDropItem` (dispatcht nach type: quest→activeQuest, story→Chapter, loot/crew/paradise→applyLoot), `signatureFromRaw`, `importDrop` (Signatur-Dedup, seenDropIds≤500, pendingDaily, storyChapter, lastCrateTemplate)
+- **Kisten/Loot:** `generateLoot` (Rarity-Roll 58/24/14/4%, Types coins/xp/concept/story/crew), `latestCrateTemplate`, `applyLoot`, `crateStatus` (daily/mini, mini kostet 15 Coins), `openCrate` (1×/Tag/Art), `lastLoot`
+- **Paradies:** `plots`, `buildPlot` (Coins-Kosten, +15 XP)
+- **Crew/Friends:** `recruitCrew` (25 Coins), `inviteFriend` (10 Coins)
+- **Story:** `addStoryChapter`, `storyChapters`, `nextStory` (5 Coins → +10 XP)
+- **Sync:** `lastSync`, `importedDrops`, `unshift`
+
+### `AppUpdater.kt` (vollständig)
+
+```kotlin
+package de.soosser.dopamineparadise.update
+
+object AppUpdater {
+    private const val VERSION_URL = "https://soosser.github.io/habit/version.json"
+
+    suspend fun checkForUpdate(): JSONObject?   // versionCode > BuildConfig.VERSION_CODE → JSONObject
+    suspend fun download(context, url, onProgress): File  // → cacheDir/update.apk
+    fun install(context, apk: File)  // FileProvider + ACTION_VIEW + REQUEST_INSTALL_PACKAGES
+}
+```
+
+### `Art.kt` (vollständig)
+
+```kotlin
+object ArtStore {
+    var manifestJson by mutableStateOf<String?>(null)
+    fun urlFor(artId: String): String?  // JSONObject(raw).optJSONObject(artId)?.optString("url")
+}
+
+@Composable fun ArtImage(artId, modifier, contentDescription, fallback) {
+    // url == null → fallback-Box; sonst coil AsyncImage (ContentScale.Fit)
+}
+```
+
+### `daily_engine.py` — Struktur (445 Zeilen)
+
+| Funktion | Zweck |
+|---|---|
+| `ensure_state` / `ensure_drop` | Schema-Defaults für `state.json`/`daily_drop.json` |
+| `seed_for(...)` | Deterministischer RNG (SHA256→Random) — gleicher Tag+Konzepte = gleiches Ergebnis |
+| `active_concepts` | Concepts aus state.json (Fallback: DEFAULT_CONCEPTS) |
+| `local_hybrid_generate` | Erzeugt `daily`+`story`+`crate`+optional `unused_queue`-Refill, komplett lokal |
+| `queue_item` | Queue-Eintrag mit Rarity-Gewicht (62/26/9/3) + Reward-Multiplikator |
+| `build_prompt` / `gemini_generate` / `openrouter_generate` | API-Pfad mit JSON-Schema-Prompt (Deutsch, JSON-only) |
+| `normalize_api_payload` / `normalize_queue_items` | API-Antwort → valides Drop-Schema |
+| `try_providers` | Fallback-Kette Gemini→OpenRouter |
+| `maybe_git_push` | `AUTO_GIT_PUSH` → add/commit/push state+drop |
+| `main` | Buffer-Logik (≥7 → nur daily/story/crate; <7 → API-Refill auf 14), schreibt beide JSONs + history |
+
+### `art_engine.py` — Struktur (232 Zeilen)
+
+| Funktion | Zweck |
+|---|---|
+| `gemini_generate_image` | `gemini-2.5-flash-image` → Fallback `gemini-2.0-flash-preview-image-generation`, `responseModalities:[TEXT,IMAGE]`, base64→PNG-Bytes |
+| `openrouter_generate_image` | `google/gemini-2.5-flash-image-preview` via chat/completions `modalities:[image,text]`, data-URL→Bytes |
+| `generate_one` | Prompt = `style + job.prompt`; Gemini zuerst, OpenRouter Fallback |
+| `run` | Nimmt erste N `pending` Jobs, schreibt `assets/art/<id>.png` + `art_manifest.json` (id→{file,url,target,rarity,provider,created_at}), markiert Jobs done/failed, optionaler Git-Push |
+| CLI | `--id <job>`, `--count N` (default 1) |
+
+### `index.html` — Struktur (~1030 Zeilen)
+
+Vanilla-JS-IIFE. CSS-Variablen = dieselbe Palette wie Compose. JS-Funktionen: Storage-Fallback-Kette (`detectStorage`→localStorage→window.name→memory), `defaultState`/`normalizeState`/`loadState`/`save`, Level/XP/Streak (identisch zu StateOps), `generateLoot`/`applyLoot`/`openCrate`, `importDropObject`/`signatureFromRaw`/`maybeAutoSyncDrop`, Render-Funktionen (`renderHero/Stats/Crate/Paradise/Crew/Story/DropQueue/Concepts/Sync`), Action-Handler (`startTask`, `completeQuest`, `useDropItem`, `addConcept`, `exportState`, `recruitCrew`), globale Click-Delegation, File-Picker für state/drop-JSON, Service-Worker-Registration.
+
+### JSON-Strukturen
+
+**`daily_drop.json`** (Kern-Schema):
+```json
+{
+  "version": 1, "generated_at": "…", "date": "YYYY-MM-DD",
+  "source": "local_hybrid|gemini|openrouter", "mode": "buffer_sufficient|api_refill|api_fallback",
+  "buffer_before": N, "buffer_after": N, "provider_errors": [],
+  "unused_queue": [{ "id","type":"quest|mini_quest|loot|story|paradise|crew",
+                     "title","text","focus_minutes","reward_xp","reward_coins","rarity","created_at" }],
+  "daily": { "id","type","title","text","focus_minutes","reward_xp","reward_coins","source","created_at" },
+  "story": { "id","title","text","source","created_at" },
+  "crate": { "id","rarity","source","loot": {"type","coins","xp","title","text"},"created_at" },
+  "history": [ {date, generated_at, source, mode, buffer_*, refill, errors} ]
+}
+```
+
+**`state.json`** (PC-State): `concepts[]` (`{id,text,kind,active,created_at}`), `progress{xp,coins,completed,streak,lastDay}`, `activeQuest`, `pendingDaily`, `dropQueue[]`, `seenDropIds[]`, `importedDrops[]`, `lastCrateTemplate`, `lastLoot`, `lastSync`, `claimedCrates{}`, `storyChapters[]`, `paradise.plots[]` (`{id,name,cost,built}`), `crew[]`, `friends[]`, `meta{}`.
+
+**`version.json`** (vom Workflow generiert):
+```json
+{"versionCode": 7, "versionName": "1.7", "apkUrl": "https://github.com/soosder/habit/releases/latest/download/dopamine-paradise.apk", "publishedAt": "…"}
+```
+
+**`manifest.webmanifest`**: PWA-Name „Dopamin Paradise", `display:standalone`, Portrait, Icons svg/192/512 (maskable).
+
+**`art/prompts.json`**: `{ "style": "<Pixar-toy Prompt>", "jobs": [{ "id","target","rarity"?, "prompt","status"? }] }` — 15 Jobs (crate×4, hero, crew×3, plot×3, loot×3, story).
+
+---
+
+## 5) Beobachtete Auffälligkeiten
+
+1. **`MainActivity.kt`**: doppelter `enableEdgeToEdge`-Import (harmlos, Warning).
+2. **`native-android/README.md`**: veraltet — beschreibt noch Debug-APK/Artifact-Flow, Signing/Release läuft inzwischen anders.
+3. **`build-error.log`**: Diagnose-Artefakt im Repo-Root — kann bei stabilen Builds entfernt werden.
+4. **`version.json` lokal = 7** — remote ist durch Workflow-Bumps weiter (letzter Run ~`v12`+); `git pull` synchronisiert.
+5. **Zwei State-Welten**: `state.json` (PC/Engine) ≠ Handy-State (SharedPreferences) — Konzept-Sync ist noch nicht gebaut.
+6. **Art-Slots noch nicht data-getrieben**# Bestandsaufnahme: Dopamin Paradise Repository
+
+Stand: 03.12.2026 · Branch `main` · Remote: `github.com/soosder/habit`
+
+---
+
+## 1) Verzeichnisbaum
+
+```
+Habit/
+├── .github/
+│   └── workflows/
+│       └── android-apk.yml              # CI: baut signierte Release-APK + published Release + version.json
+├── art/
+│   └── prompts.json                     # Art-Queue: 15 Jobs (id, target, rarity, prompt) + Stil-Vorgabe
+├── assets/                              # (laufzeit erzeugt, im Repo nach art_engine-Lauf)
+│   └── art/                             # generierte PNGs
+├── native-android/                      # Native Android-App (Kotlin + Compose)
+│   ├── build.gradle.kts                 # Plugin-Versionen (AGP 8.5.2, Kotlin 2.0.21)
+│   ├── settings.gradle.kts              # Repositories + Modul ":app"
+│   ├── gradle.properties                # JVM-Args, AndroidX
+│   ├── .gitignore                       # build/, *.apk, *.keystore, build.log
+│   ├── README.md                        # App-Doku (teilweise veraltet: debug-APK-Hinweise)
+│   └── app/
+│       ├── build.gradle.kts             # Application-Config, Dependencies, Signing
+│       ├── proguard-rules.pro           # leer (nur Kommentar)
+│       └── src/main/
+│           ├── AndroidManifest.xml      # Permissions, FileProvider, Activity
+│           ├── java/de/soosser/dopamineparadise/
+│           │   ├── MainActivity.kt      # App-Einstiegspunkt
+│           │   ├── data/
+│           │   │   ├── AppRepository.kt # SharedPreferences + HTTP-Sync
+│           │   │   └── StateOps.kt      # komplette Spiellogik (JSONObject-basiert)
+│           │   ├── ui/
+│           │   │   ├── DopamineApp.kt   # alle Screens + Navigation (~900 Z.)
+│           │   │   ├── Components.kt    # JellyButton, ConfettiBurst, RarityBadge
+│           │   │   ├── Art.kt           # ArtStore + ArtImage (Coil)
+│           │   │   └── theme/Theme.kt   # Farben + MaterialTheme
+│           │   └── update/AppUpdater.kt # Update-Check, APK-Download, Install-Intent
+│           └── res/
+│               ├── drawable/ic_launcher_foreground.xml  # Vector-Icon (Kreis+Stern)
+│               ├── mipmap-anydpi-v26/                    # Adaptive Icons
+│               ├── values/{colors,strings,themes}.xml
+│               └── xml/file_paths.xml                    # FileProvider-Pfade
+├── index.html                           # Web-App/PWA (Single-File, ~1000 Z. HTML+CSS+JS)
+├── sw.js                                # Service Worker (Cache + daily_drop no-store)
+├── manifest.webmanifest                 # PWA-Manifest
+├── icon.svg / icon-192.png / icon-512.png
+├── daily_engine.py                      # Content-Engine: Daily-Impulse, Queue, Story, Kiste
+├── art_engine.py                        # Bild-Engine: Gemini→OpenRouter, Manifest+Push
+├── run_daily.bat                        # Task-Scheduler-Einstieg: beide Engines + AUTO_GIT_PUSH
+├── daily_drop.json                      # Live-Content (daily/story/crate/unused_queue/history)
+├── art_manifest.json                    # (nach art_engine-Lauf) id→URL-Mapping
+├── state.json                           # PC-seitiger State (Konzepte für Engine)
+├── version.json                         # Vom Workflow generiert: versionCode/Name + APK-URL
+├── build-error.log                      # Diagnose-Artefakt (veraltet, vom Failure-Workflow)
+└── SETUP_WINDOWS.md                     # Setup-Doku (Tasks, Pages, Engines, Art)
+```
+
+---
+
+## 2) Tech-Stack
+
+| Bereich | Technik |
+|---|---|
+| **Native App** | Kotlin 2.0.21, Jetpack Compose (BOM 2024.09.03), Material3, AGP 8.5.2, compileSdk/targetSdk 34, minSdk 26, JVM 17 |
+| **App-Deps** | activity-compose 1.9.2, core-ktx 1.13.1, coroutines 1.8.1, **coil-compose 2.7.0** (Bildladen) |
+| **Persistenz (App)** | SharedPreferences (`dopamine_state` / `state_v1`), JSON-State |
+| **Netzwerk (App)** | `HttpURLConnection` (kein Retrofit), Coil für Bilder, GitHub Pages als CDN |
+| **Web-App** | Reines HTML/CSS/JS Single-File, PWA (Manifest + Service Worker), localStorage→window.name→memory Fallback |
+| **Engines** | Python 3, stdlib only (kein pip-Requirement) — `urllib`, `json`, `subprocess` |
+| **Bild-API** | Gemini Image (`GEMINI_API_KEY`), OpenRouter Image (`OPENROUTER_API_KEY`) |
+| **Text-API (optional)** | Gemini (`GEMINI_API_KEY`), OpenRouter (`OPENROUTER_API_KEY`) in `daily_engine.py` |
+| **CI** | GitHub Actions: `setup-java@v4` (Temurin 17), `setup-gradle@v4`, `assembleRelease`, `gh release`, version.json-Commit |
+| **Signing** | PKCS12-Keystore via Secrets (`KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_PASSWORD`, `KEY_ALIAS`) — lokal in `~/.dopamine-keys/` |
+| **Scheduler** | Windows Task Scheduler → `run_daily.bat` (setzt `AUTO_GIT_PUSH=True`) |
+
+**Keine `package.json`, kein `requirements.txt`** — Web-App ist dependency-frei, Python-Engines nutzen nur Stdlib.
+
+---
+
+## 3) Wichtige Dateien im Detail
+
+| Datei | Was sie tut / Kern-Funktionen | Abhängigkeiten |
+|---|---|---|
+| `MainActivity.kt` | App-Einstieg: `ComponentActivity` + `setContent { DopamineTheme { DopamineApp() } }`, Edge-to-Edge. Keine Logik. | DopamineApp, DopamineTheme |
+| `AppRepository.kt` | Persistenz + Netz: `loadState/saveState` (SharedPreferences), `syncDrop()` (holt `daily_drop.json`, importiert via StateOps), `syncArt()` + `artManifestJson()` (holt `art_manifest.json`). | StateOps, org.json, HttpURLConnection |
+| `StateOps.kt` | **Herzstück der Spiellogik** (~460 Z.): Default-State, Level/XP, Quest-Start/-Complete, Drop-Import mit Signatur-Dedup, Queue-Dispatch nach Type, Kisten/Loot/Rarität, Paradies-Plots, Crew/Friends, Story-Chapters, Konzepte. Reine JSON-Transformation, kein Android-Dependency außer kotlinx-Korrelation. | org.json, java.text |
+| `DopamineApp.kt` | Komplette UI (~900 Z.): `DopamineApp()` (State-Hoisting, Tabs, Update-Banner, Art-Sync, Loot-Dialog, Confetti), `HomeScreen`, `ModulesScreen` + `CrateModule`/`ParadiseModule`/`CrewModule`/`StoryModule`, `SyncScreen` (Konzepte, Drop-Sync, Export), `LootDialog`, `UpdateBanner`, `CrateVisual` (art-aware). | Alle anderen UI-Dateien, StateOps, AppRepository, AppUpdater, ArtStore |
+| `Components.kt` | `JellyButton` (Spring-Animation, Press-Scale, Glow), `ConfettiBurst` (Canvas-Partikel), `RarityBadge` (Canvas-Stern). | Compose-Foundation |
+| `Art.kt` | `ArtStore` (globales, Compose-beobachtbares Manifest-State + `urlFor()`/`urlForSlot`-Lookup) und `ArtImage` (AsyncImage via Coil mit Fallback-Slot). | Coil, org.json |
+| `AppUpdater.kt` | `checkForUpdate()` (version.json vs. BuildConfig.VERSION_CODE), `download()` (APK → cacheDir mit Fortschritt), `install()` (FileProvider + ACTION_VIEW Intent). | BuildConfig, FileProvider, okhttp-frei via HttpURLConnection |
+| `Theme.kt` | `DopaminePalette` (9 Farben) + `DopamineColors` (darkColorScheme) + `DopamineTheme`. | Material3 |
+| `daily_engine.py` | Content-Engine: lädt `state.json`+`daily_drop.json`, Buffer-Logik (≥7 lokal, <7 API→Fallback), generiert daily/story/crate/queue-Items, schreibt JSON, optional Git-Push. | nur Stdlib |
+| `art_engine.py` | Bild-Engine: Queue aus `art/prompts.json`, `gemini_generate_image` → `openrouter_generate_image` Fallback, speichert PNG + aktualisiert `art_manifest.json` + Job-Status, optional Push. | nur Stdlib |
+| `index.html` | Web-App: kompletter State-Layer in JS (localStorage-Fallback-Kette), Game-Logik (Quest, Loot, Kisten, Paradies, Crew, Story), Render-Funktionen pro Modul, Drop-Import (URL/Datei/Text), Auto-Sync beim Laden, SW-Registrierung. | nichts extern |
+| `sw.js` | Cache-First für Assets, **Network-First für `daily_drop.json`** (damit immer frisch), Offline-Fallback auf `index.html`. | — |
+| `.github/workflows/android-apk.yml` | Bei Push auf `native-android/**`: Java 17 + Gradle 8.10.2 → Keystore dekodieren → `assembleRelease -PversionCode=run_number` → `gh release create` → `version.json` committen → APK-Artifact. Bei Failure: `build-error.log` ins Repo. | GitHub Secrets |
+| `run_daily.bat` | `set AUTO_GIT_PUSH=True` → `daily_engine.py` → `art_engine.py`. | Python |
+
+---
+
+## 4) Kern-Code
+
+### `MainActivity.kt` (komplett)
+
+```kotlin
+package de.soosser.dopamineparadise
+
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.enableEdgeToEdge   // doppelt importiert (harmlos, Warning)
+import de.soosser.dopamineparadise.ui.DopamineApp
+import de.soosser.dopamineparadise.ui.theme.DopamineTheme
+
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        setContent {
+            DopamineTheme {
+                DopamineApp()
+            }
+        }
+    }
+}
+```
+
+### `AppRepository.kt` (komplett)
+
+```kotlin
+package de.soosser.dopamineparadise.data
+
+import android.content.Context
+import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.URL
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
+data class SyncResult(val ok: Boolean, val added: Int, val message: String)
+
+class AppRepository(context: Context) {
+    private val prefs = context.getSharedPreferences("dopamine_state", Context.MODE_PRIVATE)
+    private val key = "state_v1"
+    private val artKey = "art_manifest_v1"
+
+    fun loadState(): String = prefs.getString(key, null) ?: StateOps.defaultState().toString()
+    fun saveState(state: String) { prefs.edit().putString(key, state).apply() }
+
+    fun artManifestJson(): String? = prefs.getString(artKey, null)
+
+    suspend fun syncArt(): Boolean = withContext(Dispatchers.IO) {
+        try {
+            val url = "https://soosser.github.io/habit/art_manifest.json"
+            val connection = URL(url).openConnection() as HttpURLConnection
+            connection.connectTimeout = 8000
+            connection.readTimeout = 8000
+            connection.setRequestProperty("Cache-Control", "no-cache")
+            if (connection.responseCode != HttpURLConnection.HTTP_OK) {
+                connection.disconnect()
+                return@withContext false
+            }
+            val text = connection.inputStream.bufferedReader().use { it.readText() }
+            connection.disconnect()
+            prefs.edit().putString(artKey, text).apply()
+            true
+        } catch (e: Exception) {
+            false
+        }
+    }
+
+    suspend fun syncDrop(url: String = StateOps.DROP_URL): SyncResult = withContext(Dispatchers.IO) {
+        try {
+            val connection = URL(url).openConnection() as HttpURLConnection
+            connection.connectTimeout = 8000
+            connection.readTimeout = 8000
+            connection.setRequestProperty("Cache-Control", "no-cache")
+            val code = connection.responseCode
+            if (code != HttpURLConnection.HTTP_OK) {
+                connection.disconnect()
+                return@withContext SyncResult(false, 0, "HTTP $code")
+            }
+            val text = connection.inputStream.bufferedReader().use { it.readText() }
+            connection.disconnect()
+            val drop = JSONObject(text)
+            val state = JSONObject(loadState())
+            val added = StateOps.importDrop(state, drop)
+            saveState(state.toString())
+            SyncResult(true, added, "ok")
+        } catch (e: Exception) {
+            SyncResult(false, 0, e.message ?: "offline")
+        }
+    }
+}
+```
+
+### `StateOps.kt` — Struktur (462 Z., Kern-Datei)
+
+Enthält: `defaultState()`, `ensureObj/ensureArr`, Progress-Helper (`xp`, `coins`, `level`, `levelProgress`, `addXp`, `addCoins`, `updateStreak`), Konzepte (`activeConcepts`, `addConcept`, `deleteConcept`), Quests (`startQuest`, `completeQuest`, `cancelQuest`, `usePendingDaily`, `useDropItem`), Drop-Import (`signatureFromRaw`, `importDrop` — Signatur-Dedup über `lastDropSignature` + `seenDropIds`), Loot (`generateLoot` mit RARITY_MULT, `applyLoot`, `openCrate`, `crateStatus`, `latestCrateTemplate`), Paradise (`plots`, `buildPlot`), Crew/Friends (`recruitCrew`, `inviteFriend`), Story (`addStoryChapter`, `nextStory`).
+
+**Wichtig:** Reine `JSONObject`-Logik — identische Semantik wie das JS-Pendant in `index.html`, aber separat implementiert (kein gemeinsamer Code!).
+
+### `daily_engine.py` — Struktur (445 Z.)
+
+- **Config:** `BUFFER_THRESHOLD=7`, `BUFFER_TARGET=14`, `AUTO_GIT_PUSH`, `GEMINI_API_KEY`, `OPENROUTER_API_KEY`
+- **Kernfunktionen:** `local_hybrid_generate()` (deterministischer Seed → daily/story/crate/queue), `gemini_generate()`, `openrouter_generate()`, `normalize_api_payload()`, `maybe_git_push()`
+- **Ablauf in `main()`:** State+Drop laden → Buffer prüfen → ggf. API-Provider → JSON normalisieren → `daily_drop.json` + `state.json` schreiben → push
+
+### `art_engine.py` — Struktur (232 Z., neu)
+
+- `gemini_generate_image()` (modelle: `gemini-2.5-flash-image`, Fallback `gemini-2.0-flash-preview-image-generation`, `responseModalities: [TEXT, IMAGE]`)
+- `openrouter_generate_image()` (`google/gemini-2.5-flash-image-preview`, `modalities: [image, text]`)
+- `run()`: Jobs aus `art/prompts.json` (status pending→done/failed), Style-String prepend, PNG nach `assets/art/`, `art_manifest.json` upserten, `maybe_git_push()`
+
+### JSON-Strukturen
+
+**`daily_drop.json`** (Schema):
+```json
+{
+  "version": 1, "generated_at": "...", "date": "YYYY-MM-DD",
+  "source": "local_hybrid|gemini|openrouter", "mode": "buffer_sufficient|api_refill|api_fallback",
+  "buffer_before": N, "buffer_after": N, "provider_errors": [],
+  "unused_queue": [{ "id", "type": "quest|mini_quest|loot|story|paradise|crew",
+                     "title", "text", "focus_minutes", "reward_xp", "reward_coins", "rarity", "created_at" }],
+  "daily": {...quest-Objekt...}, "story": {...}, "crate": {"rarity", "loot": {...}},
+  "history": [{date, source, mode, buffer_*, refill, errors}]  // max 60
+}
+```
+
+**`state.json`** (PC-Seite, Engine-Input): `concepts[]` ({id,text,kind,active,created_at}), `progress{xp,coins,completed,streak,lastDay}`, `meta`. **Getrennt vom Handy-State.**
+
+**`art_manifest.json`** (nach erstem art_engine-Lauf):
+```json
+{"crate_common": {"file": "assets/art/crate_common.png", "url": "https://soosser.github.io/habit/assets/art/crate_common.png", "target": "crate", "rarity": "common", "prompt": "...", "provider": "gemini", "created_at": "..."}}
+```
+
+**`version.json`** (vom Workflow): `{"versionCode": N, "versionName": "1.N", "apkUrl": ".../releases/latest/download/dopamine-paradise.apk", "publishedAt": "..."}`
+
+**`manifest.webmanifest`**: PWA-Config, Icons svg/png, `display: standalone`, `theme_color #0b1020`.
+
+**`art/prompts.json`**: `{"style": "<Pixar-Prompt>", "jobs": [{id, target, rarity?, prompt, status?}]}` — 15 Jobs.
+
+---
+
+## 5) Erkannte Auffälligkeiten / Risiken
+
+- **`MainActivity.kt`:** doppelter `import enableEdgeToEdge` (Zeile 6+7) — nur Warning, kein Fehler
+- **`build-error.log`:** veraltetes Diagnose-Artefakt im Root — kann gelöscht werden
+- **`native-android/README.md`:** veraltet (spricht von debug-APK/Artifacts; jetzt Release+Update-Button)
+- **Doppelter State:** `index.html` (JS) und `StateOps.kt` (Kotlin) implementieren dieselbe Logik **doppelt** — Bugfixes müssen zweimal passieren; Konzept-Sync App↔Engine existiert nicht
+- **`version.json` lokal** zeigt `versionCode 7` — Remote wurde seitdem weiter gebumpt (Workflow-Commits)
+- **Art-Sichtbarkeit:** Nur `crate_*` ist in der UI verdrahtet; `hero/crew/plot/loot/story`-Bilder werden generiert+gehostet, aber nicht angezeigt
+- **Kein `assets/art/` im Repo bis erster art_engine-Lauf** — Pipeline ist bereit, wartet auf API-Keys
+
+Soll ich einen bestimmten Teil vertiefen (z. B. kompletten `index.html`-JS-Layer, `DopamineApp.kt` Screen-für-Screen, oder das State-Schema als Diagramm)?

@@ -1,0 +1,97 @@
+# Diagnose: Warum kein Update-Banner erscheint
+
+## Ursache (faktenbasiert belegt)
+
+**Die Update-URL in der App zeigt auf eine nicht existierende Domain: `soosser.github.io` statt `soosder.github.io`.**
+
+Der GitHub-Account/Repo-Owner heißt **`soosder`** (Remote: `https://github.com/soosder/habit.git`), die GitHub-Pages-Domain lautet daher `soosder.github.io`. In der App ist jedoch durchgehend **`soosser.github.io`** (mit doppeltem „s") hartkodiert.
+
+Geprüfte HTTP-Antworten:
+
+| URL | Status |
+|---|---|
+| `https://soosser.github.io/habit/version.json` (von der App aufgerufen) | **404** |
+| `https://soosser.github.io/habit/` und `/index.html` | 404 |
+| `https://soosser.github.io/habit/daily_drop.json` | 404 |
+| `https://soosder.github.io/habit/version.json` | **200** → `{"versionCode": 8, "versionName": "1.8", "apkUrl": "https://github.com/soosder/habit/releases/latest/download/dopamine-paradise.apk", "publishedAt": "2026-12-01T21:03:24Z"}` |
+| `https://soosder.github.io/habit/daily_drop.json` | 200 |
+| `apkUrl` (`releases/latest/download/dopamine-paradise.apk`) | erreichbar, HTTP 206 (Range-Request) |
+
+## Version-Vergleich (alles korrekt, würde funktionieren)
+
+- `version.json` auf Pages: `versionCode 8` / `versionName 1.8` (origin/main identisch, Commit `2745e39 "chore: bump app version"`)
+- Letzter erfolgreicher Workflow-Run: **Run #8, `completed success`, 2026-12-01T21:00:20Z** → `versionCode = github.run_number = 8` (`-PversionCode=${{ github.run_number }}`)
+- GitHub Release: **`v8` „Dopamin Paradise 1.8"**, published 2026-12-01T21:03:24Z, Asset `dopamine-paradise.apk` vorhanden
+- `build.gradle.kts:17-18`: `versionCode` kommt aus `-PversionCode`-Property (also = Run-Nummer des jeweiligen Builds); eine installierte APK aus Run #7 hätte `VERSION_CODE = 7` → `8 > 7` → Banner **würde** erscheinen
+- Lokale `version.json` im Repo zeigt noch `versionCode 7` — der lokale Clone ist **1 Commit hinter origin/main** (`main...origin/main [behind 1]`), das ist aber nur lokal und nicht die Ursache.
+
+## Code-Prüfung
+
+`AppUpdater.checkForUpdate()` wird in `DopamineApp()` per `LaunchedEffect(Unit)` beim Start aufgerufen (`DopamineApp.kt:101-103`), das Ergebnis landet in `updateInfo` und wird in `UpdateBanner` gerendert (`DopamineApp.kt:185`, Funktion ab Zeile 202). Der Banner erscheint, sobald `info != null`.
+
+Der Vergleich ist korrekt: `info.optInt("versionCode", 0) > BuildConfig.VERSION_CODE` (`AppUpdater.kt:30`) — strikt `>`, Int-Vergleich, `JSONObject`-Parsing. Es gibt **keinen** dismissed-Flag, keinen Tab-/State-Filter — der Banner wäre oben im Content sichtbar.
+
+**Der Fehler liegt eine Ebene tiefer:** `checkForUpdate()` liefert garantiert `null`, weil
+
+- `VERSION_URL = "https://soosser.github.io/habit/version.json"` (`AppUpdater.kt:15`) → HTTP 404 → Zeile 23-26: `responseCode != HTTP_OK` → `return@withContext null`
+- selbst bei Exceptions/Timeouts → `catch (e: Exception) { null }` (Zeilen 31-33), Fehler werden still verschluckt
+
+## Nebenbefund (gleiche Ursache, anderer Effekt)
+
+Dieselbe falsche Domain ist auch an zwei weiteren Stellen hartkodiert:
+
+- `AppRepository.kt:24`: `art_manifest.json` → ebenfalls 404 (Art-Sync schlägt ebenfalls still fehl; auf `soosder.github.io` ist die Datei zudem nicht vorhanden → 404, vermutlich noch nicht deployed)
+- `StateOps.kt:11`: `DROP_URL = "https://soosser.github.io/habit/daily_drop.json"` → 404 → der tägliche Drop-Sync schlägt ebenfalls fehl
+
+## Fazit
+
+Ursachenkette: **Domain-Tippfehler `soosser` statt `soosder`** → `version.json` liefert 404 → `checkForUpdate()` returnt `null` (HTTP-Check + stiller catch) → `updateInfo == null` → `UpdateBanner` returnt early (`if (info == null && progress == null) return`) → kein Banner. Version-Vergleich, Workflow, Release und `apkUrl` sind alle intakt — nur die Basis-URL ist falsch. Fix wäre: `soosser.github.io` → `soosder.github.io` in `AppUpdater.kt:15`, `AppRepository.kt:24` und `StateOps.kt:11`.
+
+## Code-Auszüge
+
+`AppUpdater.kt` (komplett, 67 Zeilen — Kernstellen):
+
+```kotlin
+// AppUpdater.kt:14-34
+object AppUpdater {
+    private const val VERSION_URL = "https://soosser.github.io/habit/version.json"   // ← 404-Domain
+
+    suspend fun checkForUpdate(): JSONObject? = withContext(Dispatchers.IO) {
+        try {
+            val connection = URL(VERSION_URL).openConnection() as HttpURLConnection
+            connection.connectTimeout = 8000
+            connection.readTimeout = 8000
+            connection.setRequestProperty("Cache-Control", "no-cache")
+            if (connection.responseCode != HttpURLConnection.HTTP_OK) {
+                connection.disconnect()
+                return@withContext null                                  // ← 404 hier
+            }
+            val text = connection.inputStream.bufferedReader().use { it.readText() }
+            connection.disconnect()
+            val info = JSONObject(text)
+            if (info.optInt("versionCode", 0) > BuildConfig.VERSION_CODE) info else null
+        } catch (e: Exception) {
+            null                                                      // ← Fehler still
+        }
+    }
+```
+
+`DopamineApp.kt` — Aufruf & Anzeige:
+
+```kotlin
+// DopamineApp.kt:101-103 (LaunchedEffect im Root-Composable)
+    LaunchedEffect(Unit) {
+        updateInfo = AppUpdater.checkForUpdate()
+    }
+
+// DopamineApp.kt:185 (Rendern im Screen-Column)
+                UpdateBanner(updateInfo, updateProgress) { startUpdate() }
+
+// DopamineApp.kt:202-204 (UpdateBanner: early return bei null)
+private fun UpdateBanner(info: JSONObject?, progress: Int?, onUpdate: () -> Unit) {
+    if (info == null && progress == null) return
+```
+
+`build.gradle.kts:17-18`: `versionCode`/`versionName` aus `-P`-Properties (Workflow setzt `= run_number`).
+
+Keine Dateien geändert.
