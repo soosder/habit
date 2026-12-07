@@ -70,6 +70,7 @@ import de.soosser.dopamineparadise.modules.crew.CrewModule as CrewGameModule
 import de.soosser.dopamineparadise.modules.crate.CrateModule as CrateGameModule
 import de.soosser.dopamineparadise.modules.paradise.ParadiseModule as ParadiseGameModule
 import de.soosser.dopamineparadise.modules.quest.QuestCoreModule as QuestGameModule
+import de.soosser.dopamineparadise.modules.story.StoryModule as StoryGameModule
 import de.soosser.dopamineparadise.ui.theme.DopaminePalette
 import de.soosser.dopamineparadise.update.AppUpdater
 import coil.compose.AsyncImage
@@ -94,7 +95,8 @@ fun DopamineApp() {
             CrateGameModule(core),
             QuestGameModule(core),
             ParadiseGameModule(core),
-            CrewGameModule(core)
+            CrewGameModule(core),
+            StoryGameModule(core)
         )
         mods.forEach { core.register(it) }
         core.init()
@@ -108,6 +110,8 @@ fun DopamineApp() {
     val paradiseModule = gameModules[2] as ParadiseGameModule
     @Suppress("UNCHECKED_CAST")
     val crewModule = gameModules[3] as CrewGameModule
+    @Suppress("UNCHECKED_CAST")
+    val storyModule = gameModules[4] as StoryGameModule
     val state = remember(stateJson) { runCatching { JSONObject(stateJson) }.getOrElse { StateOps.defaultState() } }
 
     fun onState(s: String) {
@@ -216,7 +220,7 @@ fun DopamineApp() {
                 Box(modifier = Modifier.weight(1f)) {
                     when (tab) {
                         0 -> HomeScreen(state, { onState(it) }, { confettiKey++ }, questModule)
-                        1 -> ModulesScreen(state, { onState(it) }, { loot = it }, { confettiKey++ }, crateModule, paradiseModule, crewModule)
+                        1 -> ModulesScreen(state, { onState(it) }, { loot = it }, { confettiKey++ }, crateModule, paradiseModule, crewModule, storyModule)
                         else -> SyncScreen(state, { onState(it) }, repo, scope)
                     }
                 }
@@ -489,7 +493,7 @@ private fun GlassCard(modifier: Modifier = Modifier, content: @Composable Column
 }
 
 @Composable
-private fun ModulesScreen(state: JSONObject, onState: (String) -> Unit, onLoot: (JSONObject) -> Unit, onConfetti: () -> Unit, crateModule: CrateGameModule, paradiseModule: ParadiseGameModule, crewModule: CrewGameModule) {
+private fun ModulesScreen(state: JSONObject, onState: (String) -> Unit, onLoot: (JSONObject) -> Unit, onConfetti: () -> Unit, crateModule: CrateGameModule, paradiseModule: ParadiseGameModule, crewModule: CrewGameModule, storyModule: StoryGameModule) {
     val commit: () -> Unit = { onState(state.toString()) }
     val level = StateOps.level(state)
 
@@ -518,7 +522,7 @@ private fun ModulesScreen(state: JSONObject, onState: (String) -> Unit, onLoot: 
             if (level >= 2) CrateModule(state, commit, onLoot, onConfetti, crateModule)
             if (level >= 3) ParadiseModule(state, commit, onConfetti, paradiseModule)
             if (level >= 4) CrewModule(state, commit, crewModule)
-            if (level >= 5) StoryModule(state, commit, onConfetti)
+            if (level >= 5) StoryModule(state, commit, onConfetti, storyModule)
         }
         Spacer(Modifier.height(8.dp))
     }
@@ -765,12 +769,12 @@ private fun CrewRow(name: String, role: String, mood: Int) {
 }
 
 @Composable
-private fun StoryModule(state: JSONObject, commit: () -> Unit, onConfetti: () -> Unit) {
-    val chapters = StateOps.storyChapters(state)
+private fun StoryModule(state: JSONObject, commit: () -> Unit, onConfetti: () -> Unit, storyModule: StoryGameModule) {
+    val chapters = storyModule.storyChapters(state)
     ModuleShell(modifier = Modifier.markable("DopamineApp.kt:740 | StoryModule > ModuleShell"), title = "Story", subtitle = "Mikro-Kapitel aus Impulsen") {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             JellyButton("Nächstes Kapitel (5 Münzen)", modifier = Modifier.markable("DopamineApp.kt:742 | StoryModule > JellyButton Nächstes Kapitel").fillMaxWidth(), textSize = 15.sp) {
-                if (StateOps.nextStory(state)) { commit(); onConfetti() }
+                if (storyModule.nextStory(state)) { commit(); onConfetti() }
             }
             if (chapters.length() == 0) {
                 Text("Noch keine Kapitel.", modifier = Modifier.markable("DopamineApp.kt:746 | StoryModule > Empty Text"), color = DopaminePalette.Muted, fontSize = 13.sp)
