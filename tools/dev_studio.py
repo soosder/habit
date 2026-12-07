@@ -40,7 +40,8 @@ REVIEW_DIR.mkdir(exist_ok=True)
 
 SECRET_PATTERNS = [
     r"(^|/)\.env$", r"(^|/)\.env\.", r"(^|/)secrets/", r"\.key$",
-    r"\.keystore$", r"\.pem$", r"local_secrets",
+    r"\.keystore$", r"\.jks$", r"keystore\.properties$", r"\.pem$",
+    r"local_secrets", r"(^|/)local\.properties$",
 ]
 
 # laufende/vergangene Generierungen: key -> {"logs": [...], "done": bool}
@@ -68,6 +69,8 @@ def status_has_secrets(status_text: str) -> list[str]:
     for line in status_text.splitlines():
         path = line[3:] if len(line) > 3 else line
         path = path.strip().strip('"')
+        if Path(path).name == ".env.example":
+            continue
         for pat in SECRET_PATTERNS:
             if re.search(pat, path):
                 hits.append(path)

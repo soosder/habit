@@ -11,6 +11,8 @@ secrets/
 local_secrets.*
 *.keystore
 *.jks
+keystore.properties
+local.properties
 
 # Python
 __pycache__/
