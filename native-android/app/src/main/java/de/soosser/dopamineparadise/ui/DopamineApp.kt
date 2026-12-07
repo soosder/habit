@@ -67,6 +67,7 @@ import de.soosser.dopamineparadise.core.AppCore
 import de.soosser.dopamineparadise.data.AppRepository
 import de.soosser.dopamineparadise.data.StateOps
 import de.soosser.dopamineparadise.modules.crate.CrateModule as CrateGameModule
+import de.soosser.dopamineparadise.modules.quest.QuestCoreModule as QuestGameModule
 import de.soosser.dopamineparadise.ui.theme.DopaminePalette
 import de.soosser.dopamineparadise.update.AppUpdater
 import coil.compose.AsyncImage
@@ -85,9 +86,14 @@ fun DopamineApp() {
     var updateInfo by remember { mutableStateOf<JSONObject?>(null) }
     var updateProgress by remember { mutableStateOf<Int?>(null) }
     val scope = rememberCoroutineScope()
-    val crateModule = remember {
+    val (crateModule, questModule) = remember {
         val core = AppCore()
-        CrateGameModule(core).also { core.register(it); core.init() }
+        val crate = CrateGameModule(core)
+        val quest = QuestGameModule(core)
+        core.register(crate)
+        core.register(quest)
+        core.init()
+        crate to quest
     }
     val state = remember(stateJson) { runCatching { JSONObject(stateJson) }.getOrElse { StateOps.defaultState() } }
 
@@ -196,7 +202,7 @@ fun DopamineApp() {
                 UpdateBanner(updateInfo, updateProgress) { startUpdate() }
                 Box(modifier = Modifier.weight(1f)) {
                     when (tab) {
-                        0 -> HomeScreen(state, { onState(it) }, { confettiKey++ })
+                        0 -> HomeScreen(state, { onState(it) }, { confettiKey++ }, questModule)
                         1 -> ModulesScreen(state, { onState(it) }, { loot = it }, { confettiKey++ }, crateModule)
                         else -> SyncScreen(state, { onState(it) }, repo, scope)
                     }
@@ -280,16 +286,16 @@ private fun StatChip(text: String, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun HomeScreen(state: JSONObject, onState: (String) -> Unit, onCelebrate: () -> Unit) {
+private fun HomeScreen(state: JSONObject, onState: (String) -> Unit, onCelebrate: () -> Unit, questModule: QuestGameModule) {
     fun commit() { onState(state.toString()) }
     val level = StateOps.level(state)
     val prog = StateOps.levelProgress(state)
     val xp = StateOps.xp(state)
     val coins = StateOps.coins(state)
     val streak = StateOps.streak(state)
-    val quest = state.optJSONObject("activeQuest")
-    val pending = StateOps.pendingDaily(state)
-    val queue = StateOps.dropQueue(state)
+    val quest = questModule.activeQuest(state)
+    val pending = questModule.pendingDaily(state)
+    val queue = questModule.dropQueue(state)
     var task by remember { mutableStateOf("") }
     var focus by remember { mutableStateOf("15") }
 
@@ -342,7 +348,7 @@ private fun HomeScreen(state: JSONObject, onState: (String) -> Unit, onCelebrate
                             .background(Color.White.copy(alpha = 0.08f))
                             .border(1.dp, color.copy(alpha = 0.5f), CircleShape)
                             .clickable {
-                                val used = StateOps.useDropItem(state, i)
+                                val used = questModule.useDropItem(state, i)
                                 if (used != null) { commit(); onCelebrate() }
                             }
                             .padding(horizontal = 12.dp, vertical = 9.dp),
@@ -378,10 +384,10 @@ private fun HomeScreen(state: JSONObject, onState: (String) -> Unit, onCelebrate
                     Text(p.optString("title", p.optString("text", "Neue Quest")), modifier = Modifier.markable("DopamineApp.kt:367 | HomeScreen > Tages-Impuls Text"), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 18.sp)
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         JellyButton("Übernehmen", modifier = Modifier.markable("DopamineApp.kt:369 | HomeScreen > JellyButton Übernehmen").weight(1f), textSize = 15.sp) {
-                            StateOps.usePendingDaily(state); commit()
+                            questModule.usePendingDaily(state); commit()
                         }
                         JellyButton("Später", modifier = Modifier.markable("DopamineApp.kt:372 | HomeScreen > JellyButton Später").weight(1f), textSize = 15.sp, colors = listOf(Color(0xFF3A4457), Color(0xFF5B6B8C))) {
-                            StateOps.dismissPendingDaily(state); commit()
+                            questModule.dismissPendingDaily(state); commit()
                         }
                     }
                 }
@@ -399,11 +405,11 @@ private fun HomeScreen(state: JSONObject, onState: (String) -> Unit, onCelebrate
                     Text("+${xpGain} XP · +${coinGain} Münzen", modifier = Modifier.markable("DopamineApp.kt:388 | HomeScreen > Aktive Aufgabe Rewards"), color = DopaminePalette.Muted, fontSize = 14.sp)
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         JellyButton("Erledigt", modifier = Modifier.markable("DopamineApp.kt:390 | HomeScreen > JellyButton Erledigt").weight(1f), colors = listOf(Color(0xFF67E8F9), Color(0xFF7EF0A5)), textSize = 16.sp) {
-                            val res = StateOps.completeQuest(state)
+                            val res = questModule.completeQuest(state)
                             if (res != null) { commit(); onCelebrate() }
                         }
                         JellyButton("Pause", modifier = Modifier.markable("DopamineApp.kt:394 | HomeScreen > JellyButton Pause").weight(1f), textSize = 15.sp, colors = listOf(Color(0xFF5B6B8C), Color(0xFF3A4457))) {
-                            StateOps.cancelQuest(state); commit()
+                            questModule.cancelQuest(state); commit()
                         }
                     }
                 }
@@ -439,7 +445,7 @@ private fun HomeScreen(state: JSONObject, onState: (String) -> Unit, onCelebrate
                         onClick = {
                             val title = task.trim()
                             if (title.isNotEmpty()) {
-                                StateOps.startQuest(state, title, focus.toIntOrNull()?.coerceIn(0, 240) ?: 15)
+                                questModule.startQuest(state, title, focus.toIntOrNull()?.coerceIn(0, 240) ?: 15)
                                 task = ""
                                 commit()
                             }
