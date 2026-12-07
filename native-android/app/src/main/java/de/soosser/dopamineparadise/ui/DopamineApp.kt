@@ -67,6 +67,7 @@ import de.soosser.dopamineparadise.core.AppCore
 import de.soosser.dopamineparadise.data.AppRepository
 import de.soosser.dopamineparadise.data.StateOps
 import de.soosser.dopamineparadise.modules.crate.CrateModule as CrateGameModule
+import de.soosser.dopamineparadise.modules.paradise.ParadiseModule as ParadiseGameModule
 import de.soosser.dopamineparadise.modules.quest.QuestCoreModule as QuestGameModule
 import de.soosser.dopamineparadise.ui.theme.DopaminePalette
 import de.soosser.dopamineparadise.update.AppUpdater
@@ -86,14 +87,16 @@ fun DopamineApp() {
     var updateInfo by remember { mutableStateOf<JSONObject?>(null) }
     var updateProgress by remember { mutableStateOf<Int?>(null) }
     val scope = rememberCoroutineScope()
-    val (crateModule, questModule) = remember {
+    val (crateModule, questModule, paradiseModule) = remember {
         val core = AppCore()
         val crate = CrateGameModule(core)
         val quest = QuestGameModule(core)
+        val paradise = ParadiseGameModule(core)
         core.register(crate)
         core.register(quest)
+        core.register(paradise)
         core.init()
-        crate to quest
+        Triple(crate, quest, paradise)
     }
     val state = remember(stateJson) { runCatching { JSONObject(stateJson) }.getOrElse { StateOps.defaultState() } }
 
@@ -203,7 +206,7 @@ fun DopamineApp() {
                 Box(modifier = Modifier.weight(1f)) {
                     when (tab) {
                         0 -> HomeScreen(state, { onState(it) }, { confettiKey++ }, questModule)
-                        1 -> ModulesScreen(state, { onState(it) }, { loot = it }, { confettiKey++ }, crateModule)
+                        1 -> ModulesScreen(state, { onState(it) }, { loot = it }, { confettiKey++ }, crateModule, paradiseModule)
                         else -> SyncScreen(state, { onState(it) }, repo, scope)
                     }
                 }
@@ -476,7 +479,7 @@ private fun GlassCard(modifier: Modifier = Modifier, content: @Composable Column
 }
 
 @Composable
-private fun ModulesScreen(state: JSONObject, onState: (String) -> Unit, onLoot: (JSONObject) -> Unit, onConfetti: () -> Unit, crateModule: CrateGameModule) {
+private fun ModulesScreen(state: JSONObject, onState: (String) -> Unit, onLoot: (JSONObject) -> Unit, onConfetti: () -> Unit, crateModule: CrateGameModule, paradiseModule: ParadiseGameModule) {
     val commit: () -> Unit = { onState(state.toString()) }
     val level = StateOps.level(state)
 
@@ -503,7 +506,7 @@ private fun ModulesScreen(state: JSONObject, onState: (String) -> Unit, onLoot: 
             }
         } else {
             if (level >= 2) CrateModule(state, commit, onLoot, onConfetti, crateModule)
-            if (level >= 3) ParadiseModule(state, commit, onConfetti)
+            if (level >= 3) ParadiseModule(state, commit, onConfetti, paradiseModule)
             if (level >= 4) CrewModule(state, commit)
             if (level >= 5) StoryModule(state, commit, onConfetti)
         }
@@ -656,8 +659,8 @@ private fun ModuleShell(modifier: Modifier = Modifier, title: String, subtitle: 
 }
 
 @Composable
-private fun ParadiseModule(state: JSONObject, commit: () -> Unit, onConfetti: () -> Unit) {
-    val plots = StateOps.plots(state)
+private fun ParadiseModule(state: JSONObject, commit: () -> Unit, onConfetti: () -> Unit, paradiseModule: ParadiseGameModule) {
+    val plots = paradiseModule.plots(state)
     val built = (0 until plots.length()).count { plots.optJSONObject(it)?.optBoolean("built", false) == true }
     ModuleShell(modifier = Modifier.markable("DopamineApp.kt:645 | ParadiseModule > ModuleShell"), title = "Paradies-Aufbau", subtitle = "$built/${plots.length()} Parzellen") {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -675,7 +678,7 @@ private fun ParadiseModule(state: JSONObject, commit: () -> Unit, onConfetti: ()
                                 .background(if (isBuilt) Color(0xFF7EF0A5).copy(alpha = 0.16f) else Color.White.copy(alpha = 0.06f))
                                 .border(1.dp, if (isBuilt) Color(0xFF7EF0A5).copy(alpha = 0.5f) else Color.White.copy(alpha = 0.12f), RoundedCornerShape(20.dp))
                                 .clickable {
-                                    if (StateOps.buildPlot(state, i)) { commit(); onConfetti() }
+                                    if (paradiseModule.buildPlot(state, i)) { commit(); onConfetti() }
                                 },
                             contentAlignment = Alignment.Center
                         ) {
