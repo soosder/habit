@@ -66,6 +66,7 @@ import androidx.compose.ui.unit.sp
 import de.soosser.dopamineparadise.core.AppCore
 import de.soosser.dopamineparadise.data.AppRepository
 import de.soosser.dopamineparadise.data.StateOps
+import de.soosser.dopamineparadise.modules.crew.CrewModule as CrewGameModule
 import de.soosser.dopamineparadise.modules.crate.CrateModule as CrateGameModule
 import de.soosser.dopamineparadise.modules.paradise.ParadiseModule as ParadiseGameModule
 import de.soosser.dopamineparadise.modules.quest.QuestCoreModule as QuestGameModule
@@ -87,17 +88,26 @@ fun DopamineApp() {
     var updateInfo by remember { mutableStateOf<JSONObject?>(null) }
     var updateProgress by remember { mutableStateOf<Int?>(null) }
     val scope = rememberCoroutineScope()
-    val (crateModule, questModule, paradiseModule) = remember {
+    val gameModules = remember {
         val core = AppCore()
-        val crate = CrateGameModule(core)
-        val quest = QuestGameModule(core)
-        val paradise = ParadiseGameModule(core)
-        core.register(crate)
-        core.register(quest)
-        core.register(paradise)
+        val mods = listOf(
+            CrateGameModule(core),
+            QuestGameModule(core),
+            ParadiseGameModule(core),
+            CrewGameModule(core)
+        )
+        mods.forEach { core.register(it) }
         core.init()
-        Triple(crate, quest, paradise)
+        mods
     }
+    @Suppress("UNCHECKED_CAST")
+    val crateModule = gameModules[0] as CrateGameModule
+    @Suppress("UNCHECKED_CAST")
+    val questModule = gameModules[1] as QuestGameModule
+    @Suppress("UNCHECKED_CAST")
+    val paradiseModule = gameModules[2] as ParadiseGameModule
+    @Suppress("UNCHECKED_CAST")
+    val crewModule = gameModules[3] as CrewGameModule
     val state = remember(stateJson) { runCatching { JSONObject(stateJson) }.getOrElse { StateOps.defaultState() } }
 
     fun onState(s: String) {
@@ -206,7 +216,7 @@ fun DopamineApp() {
                 Box(modifier = Modifier.weight(1f)) {
                     when (tab) {
                         0 -> HomeScreen(state, { onState(it) }, { confettiKey++ }, questModule)
-                        1 -> ModulesScreen(state, { onState(it) }, { loot = it }, { confettiKey++ }, crateModule, paradiseModule)
+                        1 -> ModulesScreen(state, { onState(it) }, { loot = it }, { confettiKey++ }, crateModule, paradiseModule, crewModule)
                         else -> SyncScreen(state, { onState(it) }, repo, scope)
                     }
                 }
@@ -479,7 +489,7 @@ private fun GlassCard(modifier: Modifier = Modifier, content: @Composable Column
 }
 
 @Composable
-private fun ModulesScreen(state: JSONObject, onState: (String) -> Unit, onLoot: (JSONObject) -> Unit, onConfetti: () -> Unit, crateModule: CrateGameModule, paradiseModule: ParadiseGameModule) {
+private fun ModulesScreen(state: JSONObject, onState: (String) -> Unit, onLoot: (JSONObject) -> Unit, onConfetti: () -> Unit, crateModule: CrateGameModule, paradiseModule: ParadiseGameModule, crewModule: CrewGameModule) {
     val commit: () -> Unit = { onState(state.toString()) }
     val level = StateOps.level(state)
 
@@ -507,7 +517,7 @@ private fun ModulesScreen(state: JSONObject, onState: (String) -> Unit, onLoot: 
         } else {
             if (level >= 2) CrateModule(state, commit, onLoot, onConfetti, crateModule)
             if (level >= 3) ParadiseModule(state, commit, onConfetti, paradiseModule)
-            if (level >= 4) CrewModule(state, commit)
+            if (level >= 4) CrewModule(state, commit, crewModule)
             if (level >= 5) StoryModule(state, commit, onConfetti)
         }
         Spacer(Modifier.height(8.dp))
@@ -695,17 +705,17 @@ private fun ParadiseModule(state: JSONObject, commit: () -> Unit, onConfetti: ()
 }
 
 @Composable
-private fun CrewModule(state: JSONObject, commit: () -> Unit) {
-    val crew = StateOps.crew(state)
-    val friends = StateOps.friends(state)
+private fun CrewModule(state: JSONObject, commit: () -> Unit, crewModule: CrewGameModule) {
+    val crew = crewModule.crew(state)
+    val friends = crewModule.friends(state)
     ModuleShell(modifier = Modifier.markable("DopamineApp.kt:681 | CrewModule > ModuleShell"), title = "Begleiter & Crew", subtitle = "Helfer und Freunde") {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 JellyButton("Begleiter (25)", modifier = Modifier.markable("DopamineApp.kt:684 | CrewModule > JellyButton Begleiter").weight(1f), textSize = 14.sp) {
-                    if (StateOps.recruitCrew(state)) commit()
+                    if (crewModule.recruitCrew(state)) commit()
                 }
                 JellyButton("Freund (10)", modifier = Modifier.markable("DopamineApp.kt:687 | CrewModule > JellyButton Freund").weight(1f), textSize = 14.sp, colors = listOf(Color(0xFF67E8F9), Color(0xFF7EF0A5))) {
-                    if (StateOps.inviteFriend(state)) commit()
+                    if (crewModule.inviteFriend(state)) commit()
                 }
             }
             if (crew.length() == 0) {
