@@ -1,5 +1,6 @@
 package de.soosser.dopamineparadise.data
 
+import de.soosser.dopamineparadise.modules.concept.ConceptModule
 import org.json.JSONArray
 import org.json.JSONObject
 import java.text.SimpleDateFormat
@@ -10,13 +11,6 @@ import kotlin.random.Random
 object StateOps {
     const val DROP_URL = "https://soosder.github.io/habit/daily_drop.json"
     private val LEVEL_XP = intArrayOf(0, 80, 180, 320, 500, 720, 980)
-    private val DEFAULT_CONCEPT_TEXTS = listOf(
-        "10 Minuten an die frische Luft",
-        "Eine Mini-Kiste öffnen",
-        "Erstes Paradies-Beet pflanzen",
-        "5 Minuten dehnen",
-        "Eine kleine Errungenschaft notieren"
-    )
     private val PLOT_DEFS = listOf(
         Triple("bank", "Sonnenbank", 15),
         Triple("lamp", "Lichterkette", 20),
@@ -38,7 +32,7 @@ object StateOps {
         val s = JSONObject()
         s.put("version", 1)
         val concepts = JSONArray()
-        DEFAULT_CONCEPT_TEXTS.forEachIndexed { i, text ->
+        ConceptModule.DEFAULT_CONCEPT_TEXTS.forEachIndexed { i, text ->
             concepts.put(JSONObject().apply {
                 put("id", "c$i")
                 put("text", text)
@@ -138,38 +132,14 @@ object StateOps {
         p.put("lastDay", todayKey)
     }
 
-    fun activeConcepts(s: JSONObject): List<String> {
-        val out = mutableListOf<String>()
-        val arr = s.optJSONArray("concepts")
-        if (arr != null) {
-            for (i in 0 until arr.length()) {
-                val c = arr.optJSONObject(i) ?: continue
-                if (c.optBoolean("active", true)) out.add(c.optString("text", ""))
-            }
-        }
-        return out.filter { it.isNotBlank() }.ifEmpty { DEFAULT_CONCEPT_TEXTS }
-    }
+    fun activeConcepts(s: JSONObject): List<String> = ConceptModule.activeConcepts(s)
 
-    fun addConcept(s: JSONObject, text: String, kind: String): JSONObject {
-        val concept = JSONObject().apply {
-            put("id", uid("concept")); put("text", text.take(220)); put("kind", kind)
-            put("active", true); put("created_at", nowIso())
-        }
-        ensureArr(s, "concepts").put(0, concept)
-        return concept
-    }
+    fun addConcept(s: JSONObject, text: String, kind: String): JSONObject =
+        ConceptModule.addConcept(s, text, kind)
 
-    fun deleteConcept(s: JSONObject, id: String) {
-        val arr = ensureArr(s, "concepts")
-        val kept = JSONArray()
-        for (i in 0 until arr.length()) {
-            val c = arr.optJSONObject(i) ?: continue
-            if (c.optString("id") != id) kept.put(c)
-        }
-        s.put("concepts", kept)
-    }
+    fun deleteConcept(s: JSONObject, id: String) = ConceptModule.deleteConcept(s, id)
 
-    fun concepts(s: JSONObject): JSONArray = ensureArr(s, "concepts")
+    fun concepts(s: JSONObject): JSONArray = ConceptModule.concepts(s)
 
     fun startQuest(s: JSONObject, title: String, focusMinutes: Int) {
         val quest = JSONObject().apply {

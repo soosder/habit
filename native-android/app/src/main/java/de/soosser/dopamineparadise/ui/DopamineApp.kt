@@ -66,6 +66,7 @@ import androidx.compose.ui.unit.sp
 import de.soosser.dopamineparadise.core.AppCore
 import de.soosser.dopamineparadise.data.AppRepository
 import de.soosser.dopamineparadise.data.StateOps
+import de.soosser.dopamineparadise.modules.concept.ConceptModule
 import de.soosser.dopamineparadise.modules.crew.CrewModule as CrewGameModule
 import de.soosser.dopamineparadise.modules.crate.CrateModule as CrateGameModule
 import de.soosser.dopamineparadise.modules.paradise.ParadiseModule as ParadiseGameModule
@@ -96,7 +97,8 @@ fun DopamineApp() {
             QuestGameModule(core),
             ParadiseGameModule(core),
             CrewGameModule(core),
-            StoryGameModule(core)
+            StoryGameModule(core),
+            ConceptModule
         )
         mods.forEach { core.register(it) }
         core.init()
